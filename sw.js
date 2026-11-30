@@ -1,7 +1,7 @@
 // 个人效率工具箱 —— 根作用域 Service Worker
 // 只缓存工具箱入口本身，子工具的缓存由各自的 sw.js 负责（在 pwa/<name>/ 作用域内）。
 
-const CACHE_NAME = 'toolbox-shell-v1';
+const CACHE_NAME = 'toolbox-shell-v2';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
