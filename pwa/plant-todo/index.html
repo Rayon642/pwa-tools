@@ -107,23 +107,27 @@
     .harvest-btn:active { transform: scale(.96); }
 
     /* ---------- 输入 ---------- */
-    .input-box { display: flex; gap: 8px; margin-bottom: 12px; }
-    .input-box input {
-      flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--border);
-      border-radius: 14px; font-size: 14px; outline: none; background: var(--card);
-      color: var(--text); font-family: inherit;
+    .input-box { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .input-box textarea {
+      display: block; width: 100%; min-height: 46px; max-height: 132px;
+      padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px;
+      font-size: 14px; line-height: 1.5; outline: none; background: var(--card);
+      color: var(--text); font-family: inherit; resize: none; overflow-y: auto;
+      transition: border-color .2s ease;
     }
-    .input-box input:focus { border-color: var(--primary-light); }
-    .input-box select {
-      padding: 0 6px; border: 1px solid var(--border); border-radius: 14px;
-      background: var(--card); color: var(--text); font-size: 12px; font-family: inherit;
+    .input-box textarea:focus { border-color: var(--primary-light); }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    .input-row select {
+      flex: 1; min-width: 0; padding: 10px 10px; border: 1px solid var(--border);
+      border-radius: 14px; background: var(--card); color: var(--text);
+      font-size: 13px; font-family: inherit;
     }
-    .input-box button {
-      background: var(--primary); color: #fff; border: none; padding: 0 15px;
+    .input-row button {
+      background: var(--primary); color: #fff; border: none; padding: 11px 20px;
       border-radius: 14px; font-size: 14px; font-weight: 600; cursor: pointer;
       font-family: inherit; flex: 0 0 auto;
     }
-    .input-box button:active { transform: scale(.96); }
+    .input-row button:active { transform: scale(.96); }
 
     /* ---------- 列表 ---------- */
     .todo-list { list-style: none; display: flex; flex-direction: column; gap: 9px; }
@@ -132,18 +136,23 @@
       display: flex; align-items: center; justify-content: space-between;
       border: 1px solid var(--border);
     }
-    .todo-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
+    .todo-left { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
     .check-circle {
       width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--primary-light);
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-      font-size: 11px; color: #fff;
+      font-size: 11px; color: #fff; margin-top: 1px;
     }
     .todo-item.done .check-circle { background: var(--primary-light); }
     .todo-item.done .todo-title { text-decoration: line-through; color: var(--muted); }
-    .todo-title { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .todo-title {
+      flex: 1; min-width: 0;
+      font-size: 14px; line-height: 1.45;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; word-break: break-word; overflow-wrap: anywhere;
+    }
     .xp-tag {
       font-size: 11px; background: var(--soft); color: var(--primary);
-      padding: 2px 6px; border-radius: 6px; margin-left: 6px; flex: 0 0 auto;
+      padding: 2px 6px; border-radius: 6px; margin-left: 6px; margin-top: 2px; flex: 0 0 auto;
     }
     .del-btn {
       background: none; border: none; color: var(--muted); opacity: .6;
@@ -200,13 +209,15 @@
   </section>
 
   <div class="input-box">
-    <input type="text" id="todo-input" placeholder="输入一件待办小事..." maxlength="40" />
-    <select id="xp-select">
-      <option value="15">轻松 +15</option>
-      <option value="25" selected>普通 +25</option>
-      <option value="40">挑战 +40</option>
-    </select>
-    <button data-act="add">添加</button>
+    <textarea id="todo-input" rows="1" maxlength="300" placeholder="输入一件待办小事..." enterkeyhint="done"></textarea>
+    <div class="input-row">
+      <select id="xp-select">
+        <option value="15">轻松 +15</option>
+        <option value="25" selected>普通 +25</option>
+        <option value="40">挑战 +40</option>
+      </select>
+      <button data-act="add">添加</button>
+    </div>
   </div>
 
   <ul class="todo-list" id="todo-list"></ul>
@@ -558,13 +569,18 @@
         setTimeout(function () { sceneEl.classList.remove('water'); }, 300);
         save(); renderPlant(); renderTodos();
       }
+      function autoGrow() {
+        inputEl.style.height = 'auto';
+        inputEl.style.height = Math.min(inputEl.scrollHeight || 46, 132) + 'px';
+      }
       function addTodo() {
-        var text = inputEl.value.trim();
+        var text = inputEl.value.replace(/\s+/g, ' ').trim();
         if (!text) return;
         var xp = parseInt(document.getElementById('xp-select').value, 10) || 25;
         var s = state();
         s.todos.unshift({ id: Date.now() + Math.random(), text: text, xp: xp, done: false });
         inputEl.value = '';
+        autoGrow();
         save(); renderTodos();
         inputEl.focus();
       }
@@ -632,8 +648,12 @@
         if (ev.target === this) this.classList.remove('show');
       });
 
+      inputEl.addEventListener('input', autoGrow);
       inputEl.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter') addTodo();
+        if (ev.key === 'Enter' && !ev.shiftKey) {
+          ev.preventDefault();
+          addTodo();
+        }
       });
 
       if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'plant-todo-v2';
+const CACHE_NAME = 'plant-todo-v3';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
