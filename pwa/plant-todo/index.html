@@ -15,350 +15,633 @@
       --text: #1b4332;
       --muted: #748c82;
       --border: #d8e8e0;
+      --soft: #e6f4ea;
+      --accent: #ff8fab;
+    }
+    body[data-mode="chores"] {
+      --bg: #f8f5ec;
+      --card: #fffdf8;
+      --primary: #7a5c33;
+      --primary-light: #8fbf4a;
+      --text: #3a3024;
+      --muted: #8b8371;
+      --border: #e8dfcd;
+      --soft: #f1ecdd;
+      --accent: #e07a5f;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { -webkit-text-size-adjust: 100%; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
       max-width: 480px;
       margin: 0 auto;
       min-height: 100vh;
+      transition: background .3s ease, color .3s ease;
     }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    header h1 { font-size: 20px; font-weight: 700; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+    header h1 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+    header .sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
     .garden-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 13px;
-      color: var(--primary);
-      font-weight: 600;
-      cursor: pointer;
+      flex: 0 0 auto; background: var(--card); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 20px; font-size: 12.5px; color: var(--primary);
+      font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
     }
+    .garden-btn:active { transform: scale(.96); }
+
+    /* ---------- 模式切换 ---------- */
+    .switch {
+      position: relative; display: grid; grid-template-columns: 1fr 1fr;
+      background: var(--soft); border-radius: 16px; padding: 4px;
+      margin-bottom: 14px; border: 1px solid var(--border);
+    }
+    .switch .thumb {
+      position: absolute; top: 4px; left: 4px; width: calc(50% - 4px); height: calc(100% - 8px);
+      border-radius: 12px; background: linear-gradient(120deg, var(--primary), var(--primary-light));
+      box-shadow: 0 4px 12px rgba(45, 106, 79, .22);
+      transition: transform .3s cubic-bezier(.3, .9, .3, 1);
+    }
+    body[data-mode="chores"] .switch .thumb { transform: translateX(100%); }
+    .seg {
+      position: relative; z-index: 1; border: none; background: none; padding: 10px 0;
+      font-size: 13.5px; font-weight: 700; color: var(--muted); cursor: pointer;
+      border-radius: 12px; font-family: inherit; transition: color .22s ease;
+    }
+    .seg.on { color: #fff; }
+
+    /* ---------- 植物卡片 ---------- */
     .plant-card {
-      background: var(--card);
-      border-radius: 20px;
-      padding: 18px;
-      text-align: center;
-      box-shadow: 0 4px 16px rgba(45, 106, 79, 0.06);
-      margin-bottom: 16px;
-      position: relative;
+      background: var(--card); border-radius: 22px; padding: 16px 18px 18px;
+      text-align: center; box-shadow: 0 4px 18px rgba(45, 106, 79, .07);
+      margin-bottom: 14px; position: relative; overflow: hidden;
     }
     .stage-badge {
-      display: inline-block;
-      background: #e6f4ea;
-      color: var(--primary);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 12px;
-      border-radius: 12px;
-      margin-bottom: 8px;
+      display: inline-block; background: var(--soft); color: var(--primary);
+      font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 12px; margin-bottom: 4px;
     }
-    #plant-svg {
-      width: 150px;
-      height: 150px;
-      margin: 4px auto;
-      transition: transform 0.3s ease;
+    #scene { width: 156px; height: 156px; margin: 2px auto; display: block; transition: transform .3s ease; }
+    #scene.water { transform: scale(1.06); }
+    #scene .sway, #scene .grass {
+      transform-origin: 60px 106px; transform-box: view-box;
+      animation: sway 4.2s ease-in-out infinite alternate;
     }
-    .water-anim { transform: scale(1.08); }
-    .progress-wrap {
-      background: #e9f2ee;
-      height: 10px;
-      border-radius: 999px;
-      overflow: hidden;
-      margin: 10px 0 6px;
-    }
+    @keyframes sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.6deg); } }
+    .progress-wrap { background: var(--soft); height: 10px; border-radius: 999px; overflow: hidden; margin: 10px 0 6px; }
     .progress-bar {
-      height: 100%;
-      background: linear-gradient(90deg, var(--primary-light), var(--primary));
-      width: 0%;
-      transition: width 0.4s ease;
+      height: 100%; background: linear-gradient(90deg, var(--primary-light), var(--primary));
+      width: 0%; transition: width .45s ease; border-radius: 999px;
     }
     .progress-text { font-size: 12px; color: var(--muted); }
+    .reward-hint {
+      font-size: 11px; color: var(--primary); background: var(--soft);
+      border-radius: 9px; padding: 4px 10px; display: inline-block; margin-top: 8px;
+    }
     .harvest-btn {
-      margin-top: 10px;
-      background: #ff758f;
-      color: #fff;
-      border: none;
-      padding: 8px 18px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      display: none;
+      margin-top: 10px; background: var(--accent); color: #fff; border: none;
+      padding: 9px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; display: none; font-family: inherit;
+      box-shadow: 0 6px 16px rgba(255, 117, 143, .3);
     }
-    .input-box {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
+    .harvest-btn:active { transform: scale(.96); }
+
+    /* ---------- 输入 ---------- */
+    .input-box { display: flex; gap: 8px; margin-bottom: 12px; }
     .input-box input {
-      flex: 1;
-      padding: 12px 14px;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      font-size: 14px;
-      outline: none;
-      background: var(--card);
+      flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--border);
+      border-radius: 14px; font-size: 14px; outline: none; background: var(--card);
+      color: var(--text); font-family: inherit;
     }
+    .input-box input:focus { border-color: var(--primary-light); }
     .input-box select {
-      padding: 0 8px;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--card);
-      color: var(--text);
-      font-size: 13px;
+      padding: 0 6px; border: 1px solid var(--border); border-radius: 14px;
+      background: var(--card); color: var(--text); font-size: 12px; font-family: inherit;
     }
     .input-box button {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      padding: 0 16px;
-      border-radius: 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
+      background: var(--primary); color: #fff; border: none; padding: 0 15px;
+      border-radius: 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+      font-family: inherit; flex: 0 0 auto;
     }
-    .todo-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .input-box button:active { transform: scale(.96); }
+
+    /* ---------- 列表 ---------- */
+    .todo-list { list-style: none; display: flex; flex-direction: column; gap: 9px; }
     .todo-item {
-      background: var(--card);
-      padding: 12px 14px;
-      border-radius: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      background: var(--card); padding: 12px 14px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: space-between;
       border: 1px solid var(--border);
     }
-    .todo-left { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; }
+    .todo-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
     .check-circle {
-      width: 20px; height: 20px; border-radius: 50%;
-      border: 2px solid var(--primary-light);
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
+      width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--primary-light);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      font-size: 11px; color: #fff;
     }
-    .todo-item.done .check-circle { background: var(--primary-light); color: #fff; }
+    .todo-item.done .check-circle { background: var(--primary-light); }
     .todo-item.done .todo-title { text-decoration: line-through; color: var(--muted); }
+    .todo-title { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .xp-tag {
-      font-size: 11px; background: #f0f7f4; color: var(--primary);
-      padding: 2px 6px; border-radius: 6px; margin-left: 6px;
+      font-size: 11px; background: var(--soft); color: var(--primary);
+      padding: 2px 6px; border-radius: 6px; margin-left: 6px; flex: 0 0 auto;
     }
     .del-btn {
-      background: none; border: none; color: #b5c4bd; font-size: 16px; padding: 4px 8px; cursor: pointer;
+      background: none; border: none; color: var(--muted); opacity: .6;
+      font-size: 15px; padding: 4px 6px; cursor: pointer; font-family: inherit;
     }
+    .empty-tip {
+      text-align: center; font-size: 12.5px; color: var(--muted); padding: 22px 10px;
+      background: var(--card); border: 1px dashed var(--border); border-radius: 14px; line-height: 1.6;
+    }
+
+    /* ---------- 图鉴 ---------- */
     .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
-      display: none; align-items: center; justify-content: center; padding: 20px;
+      position: fixed; inset: 0; background: rgba(0, 0, 0, .4);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50;
     }
     .modal.show { display: flex; }
     .modal-content {
       background: var(--card); border-radius: 20px; padding: 20px;
-      width: 100%; max-width: 400px; max-height: 80vh; overflow-y: auto;
+      width: 100%; max-width: 400px; max-height: 78vh; overflow-y: auto;
     }
-    .modal-header { display: flex; justify-content: space-between; margin-bottom: 14px; }
-    .flower-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .flower-item {
-      background: var(--bg); border-radius: 12px; padding: 10px; text-align: center; font-size: 12px;
-    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-header h3 { font-size: 16px; font-weight: 700; }
+    .modal-close { border: none; background: none; font-size: 18px; color: var(--muted); cursor: pointer; font-family: inherit; }
+    .flower-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+    .flower-item { background: var(--bg); border-radius: 12px; padding: 10px 6px; text-align: center; font-size: 11.5px; }
+    .flower-item .thumb-svg { width: 34px; height: 34px; margin: 0 auto 5px; display: block; }
+    .flower-item strong { font-weight: 700; font-size: 11.5px; }
+    .flower-item .date { font-size: 9.5px; color: var(--muted); margin-top: 2px; }
+    .garden-empty { text-align: center; color: var(--muted); font-size: 12.5px; padding: 20px 10px; line-height: 1.6; }
   </style>
 </head>
-<body>
+<body data-mode="growth">
   <header>
-    <h1>🌱 植愈待办</h1>
-    <button class="garden-btn" onclick="toggleModal(true)">🌸 花园图鉴 (<span id="flower-count">0</span>)</button>
+    <div>
+      <h1 id="app-title">🌱 植愈待办</h1>
+      <p class="sub" id="app-sub">养成好习惯，养出你的花</p>
+    </div>
+    <button class="garden-btn" data-act="garden"><span id="garden-label">🌸 图鉴</span> (<span id="flower-count">0</span>)</button>
   </header>
+
+  <div class="switch">
+    <span class="thumb"></span>
+    <button class="seg on" data-act="mode" data-mode="growth">🌱 成长</button>
+    <button class="seg" data-act="mode" data-mode="chores">🌾 琐碎</button>
+  </div>
 
   <section class="plant-card">
     <div class="stage-badge" id="stage-name">阶段 1：种子萌芽</div>
-    <div id="plant-box">
-      <svg id="plant-svg" viewBox="0 0 120 120"></svg>
-    </div>
+    <svg id="scene" viewBox="0 0 120 120" aria-hidden="true"></svg>
     <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
     <div class="progress-text" id="progress-text">成长进度：0 / 100</div>
-    <button class="harvest-btn" id="harvest-btn" onclick="harvestFlower()">✨ 收入花园并种下新种子</button>
+    <div class="reward-hint" id="reward-hint" style="display:none"></div>
+    <button class="harvest-btn" id="harvest-btn" data-act="harvest">✨ 收入花园并种下新种子</button>
   </section>
 
   <div class="input-box">
-    <input type="text" id="todo-input" placeholder="输入一件待办小事..." />
+    <input type="text" id="todo-input" placeholder="输入一件待办小事..." maxlength="40" />
     <select id="xp-select">
       <option value="15">轻松 +15</option>
       <option value="25" selected>普通 +25</option>
       <option value="40">挑战 +40</option>
     </select>
-    <button onclick="addTodo()">添加</button>
+    <button data-act="add">添加</button>
   </div>
 
   <ul class="todo-list" id="todo-list"></ul>
 
-  <div class="modal" id="garden-modal" onclick="if(event.target===this)toggleModal(false)">
+  <div class="modal" id="garden-modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>🌸 我的花朵收藏</h3>
-        <button onclick="toggleModal(false)" style="border:none;background:none;font-size:18px;">✕</button>
+        <h3 id="garden-title">🌸 我的花朵收藏</h3>
+        <button class="modal-close" data-act="close-garden">✕</button>
       </div>
       <div class="flower-grid" id="flower-grid"></div>
     </div>
   </div>
 
   <script>
-    const FLOWER_TYPES = [
-      { name: '樱花粉', color: '#ff8fab' },
-      { name: '向日葵金', color: '#ffb703' },
-      { name: '薰衣草紫', color: '#b5179e' },
-      { name: '薄荷青', color: '#4cc9f0' },
-      { name: '珊瑚橙', color: '#fb8500' },
-      { name: '蔷薇红', color: '#e63946' }
-    ];
+    (function () {
+      'use strict';
 
-    let state = JSON.parse(localStorage.getItem('plant_todo_v1')) || {
-      xp: 0,
-      currentFlower: FLOWER_TYPES[0],
-      todos: [
-        { id: 1, text: '喝一杯温水，深呼吸三次', xp: 15, done: false },
-        { id: 2, text: '完成今天最核心的一件小事', xp: 25, done: false }
-      ],
-      garden: []
-    };
+      var KEY = 'plant_todo_v2';
+      var OLD_KEY = 'plant_todo_v1';
 
-    function save() {
-      localStorage.setItem('plant_todo_v1', JSON.stringify(state));
-    }
+      var FLOWER_TYPES = [
+        { name: '樱花粉', kind: 'flower', color: '#ff8fab' },
+        { name: '向日葵金', kind: 'flower', color: '#ffb703' },
+        { name: '薰衣草紫', kind: 'flower', color: '#b5179e' },
+        { name: '薄荷青', kind: 'flower', color: '#4cc9f0' },
+        { name: '珊瑚橙', kind: 'flower', color: '#fb8500' },
+        { name: '蔷薇红', kind: 'flower', color: '#e63946' }
+      ];
 
-    function renderPlant() {
-      const xp = Math.min(state.xp, 100);
-      const svg = document.getElementById('plant-svg');
-      const stageName = document.getElementById('stage-name');
-      const harvestBtn = document.getElementById('harvest-btn');
-      const flowerColor = state.currentFlower.color;
+      // 琐碎模式收获的小植物：花、蘑菇、三叶草、蒲公英
+      var SPROUT_TYPES = [
+        { name: '小雏菊', kind: 'flower', color: '#ffd166' },
+        { name: '红蘑菇', kind: 'mushroom', color: '#e63946' },
+        { name: '三叶草', kind: 'clover', color: '#43aa8b' },
+        { name: '蒲公英', kind: 'dandelion', color: '#f9c74f' },
+        { name: '紫花地丁', kind: 'flower', color: '#b5179e' },
+        { name: '蓝铃花', kind: 'flower', color: '#4cc9f0' }
+      ];
 
-      document.getElementById('progress-bar').style.width = xp + '%';
-      document.getElementById('progress-text').textContent = `成长进度：${xp} / 100`;
-      harvestBtn.style.display = xp >= 100 ? 'inline-block' : 'none';
+      var data = load();
+      var mode = data.mode;
 
-      let soil = `<ellipse cx="60" cy="105" rx="36" ry="8" fill="#8d6e63"/>`;
-      let art = '';
-
-      if (xp < 20) {
-        stageName.textContent = '阶段 1：种子萌芽';
-        art = `<circle cx="60" cy="98" r="6" fill="#6d4c41"/><path d="M60 94 Q65 86 70 88" stroke="#52b788" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-      } else if (xp < 45) {
-        stageName.textContent = '阶段 2：破土小苗';
-        art = `<path d="M60 102 L60 72" stroke="#40916c" stroke-width="4" stroke-linecap="round"/>
-               <ellipse cx="50" cy="76" rx="10" ry="5" transform="rotate(-25 50 76)" fill="#52b788"/>
-               <ellipse cx="70" cy="72" rx="10" ry="5" transform="rotate(25 70 72)" fill="#74c69d"/>`;
-      } else if (xp < 70) {
-        stageName.textContent = '阶段 3：茁壮小树';
-        art = `<path d="M60 102 L60 55" stroke="#6f4e37" stroke-width="6" stroke-linecap="round"/>
-               <circle cx="60" cy="52" r="22" fill="#52b788"/>
-               <circle cx="46" cy="60" r="14" fill="#40916c"/>
-               <circle cx="74" cy="60" r="14" fill="#74c69d"/>`;
-      } else if (xp < 100) {
-        stageName.textContent = '阶段 4：繁茂大树';
-        art = `<path d="M60 102 L60 48 M60 70 L45 58 M60 66 L75 55" stroke="#5c4033" stroke-width="7" stroke-linecap="round"/>
-               <circle cx="60" cy="44" r="28" fill="#40916c"/>
-               <circle cx="40" cy="54" r="18" fill="#52b788"/>
-               <circle cx="80" cy="54" r="18" fill="#2d6a4f"/>`;
-      } else {
-        stageName.textContent = `阶段 5：绚烂开花（${state.currentFlower.name}）`;
-        art = `<path d="M60 102 L60 48 M60 70 L45 58 M60 66 L75 55" stroke="#5c4033" stroke-width="7" stroke-linecap="round"/>
-               <circle cx="60" cy="44" r="28" fill="#40916c"/>
-               <circle cx="40" cy="54" r="18" fill="#52b788"/>
-               <circle cx="80" cy="54" r="18" fill="#2d6a4f"/>
-               <circle cx="60" cy="34" r="7" fill="${flowerColor}"/><circle cx="60" cy="34" r="2.5" fill="#fff"/>
-               <circle cx="42" cy="48" r="6" fill="${flowerColor}"/><circle cx="42" cy="48" r="2" fill="#fff"/>
-               <circle cx="78" cy="48" r="6" fill="${flowerColor}"/><circle cx="78" cy="48" r="2" fill="#fff"/>
-               <circle cx="52" cy="60" r="5" fill="${flowerColor}"/>
-               <circle cx="68" cy="60" r="5" fill="${flowerColor}"/>`;
+      /* ---------------- 数据 ---------------- */
+      function normList(list) {
+        return Array.isArray(list) ? list.filter(function (t) {
+          return t && typeof t.text === 'string';
+        }).map(function (t) {
+          return { id: t.id || (Date.now() + Math.random()), text: t.text, xp: Number(t.xp) || 25, done: !!t.done };
+        }) : [];
       }
-      svg.innerHTML = soil + art;
-    }
-
-    function renderTodos() {
-      const list = document.getElementById('todo-list');
-      list.innerHTML = '';
-      state.todos.forEach(item => {
-        const li = document.createElement('li');
-        li.className = 'todo-item' + (item.done ? ' done' : '');
-        li.innerHTML = `
-          <div class="todo-left" onclick="toggleTodo(${item.id})">
-            <div class="check-circle">${item.done ? '✓' : ''}</div>
-            <span class="todo-title">${item.text}</span>
-            <span class="xp-tag">+${item.xp}</span>
-          </div>
-          <button class="del-btn" onclick="deleteTodo(${item.id})">✕</button>
-        `;
-        list.appendChild(li);
-      });
-      document.getElementById('flower-count').textContent = state.garden.length;
-    }
-
-    function addTodo() {
-      const input = document.getElementById('todo-input');
-      const xp = parseInt(document.getElementById('xp-select').value, 10);
-      const text = input.value.trim();
-      if (!text) return;
-      state.todos.unshift({ id: Date.now(), text, xp, done: false });
-      input.value = '';
-      save(); renderTodos();
-    }
-
-    function toggleTodo(id) {
-      const todo = state.todos.find(t => t.id === id);
-      if (!todo) return;
-      todo.done = !todo.done;
-      state.xp = Math.max(0, state.xp + (todo.done ? todo.xp : -todo.xp));
-      const svg = document.getElementById('plant-svg');
-      svg.classList.add('water-anim');
-      setTimeout(() => svg.classList.remove('water-anim'), 300);
-      save(); renderPlant(); renderTodos();
-    }
-
-    function deleteTodo(id) {
-      state.todos = state.todos.filter(t => t.id !== id);
-      save(); renderTodos();
-    }
-
-    function harvestFlower() {
-      if (state.xp < 100) return;
-      state.garden.push({
-        ...state.currentFlower,
-        date: new Date().toLocaleDateString()
-      });
-      state.xp = 0;
-      state.currentFlower = FLOWER_TYPES[Math.floor(Math.random() * FLOWER_TYPES.length)];
-      save(); renderPlant(); renderTodos();
-    }
-
-    function toggleModal(show) {
-      const modal = document.getElementById('garden-modal');
-      modal.classList.toggle('show', show);
-      if (show) {
-        const grid = document.getElementById('flower-grid');
-        grid.innerHTML = state.garden.length === 0
-          ? '<p style="grid-column:1/-1;text-align:center;color:#748c82;padding:20px;">还没有收获花朵，快去完成待办吧！</p>'
-          : state.garden.map(f => `
-              <div class="flower-item">
-                <div style="width:28px;height:28px;border-radius:50%;background:${f.color};margin:0 auto 6px;"></div>
-                <strong>${f.name}</strong>
-                <div style="font-size:10px;color:#748c82;margin-top:2px;">${f.date}</div>
-              </div>
-            `).join('');
+      function normMode(obj, m) {
+        var s = (obj && typeof obj === 'object') ? obj : {};
+        var def = m === 'growth' ? FLOWER_TYPES[0] : SPROUT_TYPES[0];
+        var cur = (s.current && s.current.name) ? s.current : def;
+        if (!cur.kind) cur.kind = 'flower';
+        return {
+          xp: Math.max(0, Number(s.xp) || 0),
+          current: cur,
+          todos: normList(s.todos),
+          garden: Array.isArray(s.garden) ? s.garden.filter(function (g) { return g && g.name; }) : []
+        };
       }
-    }
+      function normalize(o) {
+        o = (o && typeof o === 'object') ? o : {};
+        return {
+          mode: o.mode === 'chores' ? 'chores' : 'growth',
+          growth: normMode(o.growth, 'growth'),
+          chores: normMode(o.chores, 'chores')
+        };
+      }
+      function seed() {
+        var d = normalize({ mode: 'growth' });
+        d.growth.todos = [
+          { id: 1, text: '喝一杯温水，深呼吸三次', xp: 15, done: false },
+          { id: 2, text: '完成今天最核心的一件小事', xp: 25, done: false }
+        ];
+        d.chores.todos = [
+          { id: 3, text: '给自行车打气', xp: 25, done: false },
+          { id: 4, text: '游戏签到', xp: 15, done: false }
+        ];
+        return d;
+      }
+      function load() {
+        try {
+          var raw = localStorage.getItem(KEY);
+          if (raw) return normalize(JSON.parse(raw));
+          var old = localStorage.getItem(OLD_KEY);
+          if (old) {
+            var o = JSON.parse(old);
+            return normalize({
+              mode: 'growth',
+              growth: { xp: o.xp || 0, current: o.currentFlower || FLOWER_TYPES[0], todos: o.todos || [], garden: o.garden || [] }
+            });
+          }
+        } catch (e) {}
+        return seed();
+      }
+      function save() {
+        try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+      }
+      function state() { return data[mode]; }
 
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
+      /* ---------------- 图形 ---------------- */
+      function frac(n) { return n - Math.floor(n); }
+      function rnd(i, k) { return frac(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453); }
 
-    renderPlant();
-    renderTodos();
+      function flowerShape(x, y, color, s) {
+        s = s || 1;
+        var out = '';
+        for (var k = 0; k < 5; k++) {
+          var a = k * 72 * Math.PI / 180;
+          out += '<circle cx="' + (x + Math.cos(a) * 3.2 * s).toFixed(1) + '" cy="' + (y + Math.sin(a) * 3.2 * s).toFixed(1) +
+                 '" r="' + (2.3 * s).toFixed(1) + '" fill="' + color + '"/>';
+        }
+        return out + '<circle cx="' + x + '" cy="' + y + '" r="' + (1.7 * s).toFixed(1) + '" fill="#fff8e1"/>';
+      }
+      function mushroomShape(x, y, color, s) {
+        s = s || 1;
+        return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' +
+          '<rect x="-1.7" y="1" width="3.4" height="5.4" rx="1.4" fill="#f6e7d7"/>' +
+          '<path d="M-6.4 1.6 Q-6.4 -4.6 0 -4.6 T6.4 1.6 Z" fill="' + color + '"/>' +
+          '<circle cx="-2.2" cy="-1.4" r="1" fill="#fff6ef" opacity=".85"/>' +
+          '<circle cx="2.4" cy="-0.6" r=".8" fill="#fff6ef" opacity=".85"/>' +
+        '</g>';
+      }
+      function cloverShape(x, y, color, s) {
+        s = s || 1;
+        var out = '<path d="M' + x + ' ' + (y + 5 * s) + ' L' + x + ' ' + (y - 1 * s) + '" stroke="#40916c" stroke-width="' + (1.4 * s).toFixed(1) + '" stroke-linecap="round"/>';
+        var pos = [[0, -3], [-2.8, 1], [2.8, 1]];
+        for (var k = 0; k < 3; k++) {
+          out += '<circle cx="' + (x + pos[k][0] * s).toFixed(1) + '" cy="' + (y + pos[k][1] * s).toFixed(1) +
+                 '" r="' + (2.6 * s).toFixed(1) + '" fill="' + color + '"/>';
+        }
+        return out;
+      }
+      function dandelionShape(x, y, color, s) {
+        s = s || 1;
+        var out = '<path d="M' + x + ' ' + (y + 6 * s) + ' L' + x + ' ' + (y - 2 * s) + '" stroke="#7cb342" stroke-width="' + (1.4 * s).toFixed(1) + '" stroke-linecap="round"/>';
+        for (var k = 0; k < 7; k++) {
+          var a = k * 51.4 * Math.PI / 180;
+          out += '<line x1="' + x + '" y1="' + (y - 2 * s) + '" x2="' + (x + Math.cos(a) * 4.2 * s).toFixed(1) + '" y2="' + (y - 2 * s + Math.sin(a) * 4.2 * s).toFixed(1) +
+                 '" stroke="' + color + '" stroke-width=".9" opacity=".9"/>';
+        }
+        return out + '<circle cx="' + x + '" cy="' + (y - 2 * s) + '" r="' + (2 * s).toFixed(1) + '" fill="#ffffff" opacity=".9"/>';
+      }
+      function plantShape(p, x, y, s) {
+        if (p.kind === 'mushroom') return mushroomShape(x, y, p.color, s);
+        if (p.kind === 'clover') return cloverShape(x, y, p.color, s);
+        if (p.kind === 'dandelion') return dandelionShape(x, y, p.color, s);
+        var out = '<path d="M' + x + ' ' + (y + 7 * s) + ' L' + x + ' ' + (y + 1 * s) + '" stroke="#40916c" stroke-width="' + (1.5 * s).toFixed(1) + '" stroke-linecap="round"/>';
+        return out + flowerShape(x, y - 1 * s, p.color, s);
+      }
+
+      function growthScene(xp, cur) {
+        var art = '', stage = '';
+        if (xp < 20) {
+          stage = '阶段 1：种子萌芽';
+          art = '<circle cx="60" cy="98" r="6" fill="#6d4c41"/><path d="M60 94 Q65 86 70 88" stroke="#52b788" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        } else if (xp < 45) {
+          stage = '阶段 2：破土小苗';
+          art = '<path d="M60 102 L60 72" stroke="#40916c" stroke-width="4" stroke-linecap="round"/>' +
+                '<ellipse cx="50" cy="76" rx="10" ry="5" transform="rotate(-25 50 76)" fill="#52b788"/>' +
+                '<ellipse cx="70" cy="72" rx="10" ry="5" transform="rotate(25 70 72)" fill="#74c69d"/>';
+        } else if (xp < 70) {
+          stage = '阶段 3：茁壮小树';
+          art = '<path d="M60 102 L60 55" stroke="#6f4e37" stroke-width="6" stroke-linecap="round"/>' +
+                '<circle cx="60" cy="52" r="22" fill="#52b788"/>' +
+                '<circle cx="46" cy="60" r="14" fill="#40916c"/>' +
+                '<circle cx="74" cy="60" r="14" fill="#74c69d"/>';
+        } else if (xp < 100) {
+          stage = '阶段 4：繁茂大树';
+          art = '<path d="M60 102 L60 48 M60 70 L45 58 M60 66 L75 55" stroke="#5c4033" stroke-width="7" stroke-linecap="round"/>' +
+                '<circle cx="60" cy="44" r="28" fill="#40916c"/>' +
+                '<circle cx="40" cy="54" r="18" fill="#52b788"/>' +
+                '<circle cx="80" cy="54" r="18" fill="#2d6a4f"/>';
+        } else {
+          stage = '阶段 5：绚烂开花（' + cur.name + '）';
+          art = '<path d="M60 102 L60 48 M60 70 L45 58 M60 66 L75 55" stroke="#5c4033" stroke-width="7" stroke-linecap="round"/>' +
+                '<circle cx="60" cy="44" r="28" fill="#40916c"/>' +
+                '<circle cx="40" cy="54" r="18" fill="#52b788"/>' +
+                '<circle cx="80" cy="54" r="18" fill="#2d6a4f"/>' +
+                flowerShape(60, 34, cur.color, 1.5) +
+                flowerShape(42, 48, cur.color, 1.15) +
+                flowerShape(78, 48, cur.color, 1.15);
+        }
+        return {
+          stage: stage,
+          svg: '<ellipse cx="60" cy="105" rx="36" ry="8" fill="#8d6e63"/><g class="sway">' + art + '</g>'
+        };
+      }
+
+      function grassScene(xp, cur) {
+        var t = Math.min(xp, 100) / 100;
+        var count = Math.max(4, Math.round(5 + t * 18));
+        var blades = '';
+        for (var i = 0; i < count; i++) {
+          var r1 = rnd(i, 1), r2 = rnd(i, 2);
+          var x = 22 + (i + 0.5) * (76 / count) + (r1 - 0.5) * 7;
+          var h = (5.5 + r1 * 6.5) * (0.55 + t * 1.55) + t * 9;
+          var lean = (r2 * 2 - 1) * 5;
+          var col = ['#52b788', '#40916c', '#74c69d', '#2d6a4f', '#95d5b2'][i % 5];
+          blades += '<path d="M' + x.toFixed(1) + ' 106 Q' + (x + lean * 0.45).toFixed(1) + ' ' + (106 - h * 0.65).toFixed(1) +
+                    ' ' + (x + lean).toFixed(1) + ' ' + (106 - h).toFixed(1) + '" stroke="' + col +
+                    '" stroke-width="' + (1.7 + r1 * 1.3).toFixed(1) + '" fill="none" stroke-linecap="round"/>';
+        }
+
+        var decor = '';
+        if (xp >= 65) {
+          var n = xp >= 100 ? 5 : (xp >= 85 ? 3 : 2);
+          for (var k = 0; k < n; k++) {
+            var rr = rnd(k + 11, 3);
+            var dx = 26 + rr * 66;
+            var dy = 100 - (8 + rr * 10);
+            if (k % 3 === 2) decor += mushroomShape(dx, dy, '#e07a5f', 0.85);
+            else decor += flowerShape(dx, dy, k % 2 === 0 ? '#ffd166' : '#ff8fab', 0.85);
+          }
+        }
+        if (xp >= 100) decor += plantShape(cur, 60, 84, 1.9);
+
+        var stage;
+        if (xp < 15) stage = '阶段 1：一片空地';
+        else if (xp < 40) stage = '阶段 2：冒出草芽';
+        else if (xp < 70) stage = '阶段 3：嫩草成片';
+        else if (xp < 100) stage = '阶段 4：草丛茂密';
+        else stage = '阶段 5：' + cur.name + '开花了';
+
+        return {
+          stage: stage,
+          svg: '<ellipse cx="60" cy="106" rx="42" ry="9" fill="#9c7b5f"/>' +
+               '<ellipse cx="60" cy="104" rx="38" ry="6" fill="#a98a6d"/>' +
+               '<g class="grass">' + blades + '</g>' + decor
+        };
+      }
+
+      /* ---------------- 渲染 ---------------- */
+      var sceneEl = document.getElementById('scene');
+      var stageEl = document.getElementById('stage-name');
+      var barEl = document.getElementById('progress-bar');
+      var progEl = document.getElementById('progress-text');
+      var harvestBtn = document.getElementById('harvest-btn');
+      var rewardHint = document.getElementById('reward-hint');
+      var listEl = document.getElementById('todo-list');
+      var countEl = document.getElementById('flower-count');
+      var titleEl = document.getElementById('app-title');
+      var subEl = document.getElementById('app-sub');
+      var inputEl = document.getElementById('todo-input');
+      var gardenLabel = document.getElementById('garden-label');
+
+      function renderMode() {
+        document.body.setAttribute('data-mode', mode);
+        var isGrowth = mode === 'growth';
+        titleEl.textContent = isGrowth ? '🌱 植愈待办' : '🌾 琐碎草地';
+        subEl.textContent = isGrowth ? '养成好习惯，养出你的花' : '做点零散小事，草地就长一点';
+        inputEl.placeholder = isGrowth ? '输入一件待办小事...' : '输入一件零碎小事，比如自行车打气...';
+        gardenLabel.textContent = isGrowth ? '🌸 图鉴' : '🌿 图鉴';
+        document.getElementById('garden-title').textContent = isGrowth ? '🌸 我的花朵收藏' : '🌿 我的小植物收藏';
+        var segs = document.querySelectorAll('.seg');
+        for (var i = 0; i < segs.length; i++) {
+          segs[i].classList.toggle('on', segs[i].getAttribute('data-mode') === mode);
+        }
+      }
+
+      function renderPlant() {
+        var s = state();
+        var xp = Math.min(s.xp, 100);
+        var built = mode === 'growth' ? growthScene(xp, s.current) : grassScene(xp, s.current);
+
+        sceneEl.innerHTML = built.svg;
+        stageEl.textContent = built.stage;
+        barEl.style.width = xp + '%';
+        progEl.textContent = (mode === 'growth' ? '成长进度：' : '草地长势：') + xp + ' / 100';
+        harvestBtn.style.display = xp >= 100 ? 'inline-block' : 'none';
+        harvestBtn.textContent = mode === 'growth' ? '✨ 收入花园并种下新种子' : '🌾 收下这株小植物';
+
+        if (mode === 'chores') {
+          rewardHint.style.display = 'inline-block';
+          rewardHint.textContent = '这次会长出：' + s.current.name;
+        } else {
+          rewardHint.style.display = 'none';
+        }
+        countEl.textContent = s.garden.length;
+      }
+
+      function renderTodos() {
+        var s = state();
+        listEl.innerHTML = '';
+        if (!s.todos.length) {
+          var tip = document.createElement('li');
+          tip.className = 'empty-tip';
+          tip.textContent = mode === 'growth'
+            ? '还没有待办，写下今天想做的一件小事吧'
+            : '还没有琐事，把打气、签到这类小事丢进来吧';
+          listEl.appendChild(tip);
+          return;
+        }
+        s.todos.forEach(function (item) {
+          var li = document.createElement('li');
+          li.className = 'todo-item' + (item.done ? ' done' : '');
+
+          var left = document.createElement('div');
+          left.className = 'todo-left';
+          left.setAttribute('data-act', 'toggle');
+          left.setAttribute('data-id', item.id);
+
+          var circle = document.createElement('div');
+          circle.className = 'check-circle';
+          circle.textContent = item.done ? '✓' : '';
+
+          var title = document.createElement('span');
+          title.className = 'todo-title';
+          title.textContent = item.text;
+
+          var xpTag = document.createElement('span');
+          xpTag.className = 'xp-tag';
+          xpTag.textContent = '+' + item.xp;
+
+          left.appendChild(circle);
+          left.appendChild(title);
+          left.appendChild(xpTag);
+
+          var del = document.createElement('button');
+          del.className = 'del-btn';
+          del.textContent = '✕';
+          del.setAttribute('data-act', 'del');
+          del.setAttribute('data-id', item.id);
+
+          li.appendChild(left);
+          li.appendChild(del);
+          listEl.appendChild(li);
+        });
+      }
+
+      function render() { renderMode(); renderPlant(); renderTodos(); }
+
+      /* ---------------- 交互 ---------------- */
+      function findTodo(id) {
+        var s = state();
+        for (var i = 0; i < s.todos.length; i++) if (String(s.todos[i].id) === String(id)) return s.todos[i];
+        return null;
+      }
+      function toggleTodo(id) {
+        var item = findTodo(id);
+        if (!item) return;
+        var s = state();
+        item.done = !item.done;
+        s.xp = Math.max(0, s.xp + (item.done ? item.xp : -item.xp));
+        sceneEl.classList.add('water');
+        setTimeout(function () { sceneEl.classList.remove('water'); }, 300);
+        save(); renderPlant(); renderTodos();
+      }
+      function addTodo() {
+        var text = inputEl.value.trim();
+        if (!text) return;
+        var xp = parseInt(document.getElementById('xp-select').value, 10) || 25;
+        var s = state();
+        s.todos.unshift({ id: Date.now() + Math.random(), text: text, xp: xp, done: false });
+        inputEl.value = '';
+        save(); renderTodos();
+        inputEl.focus();
+      }
+      function deleteTodo(id) {
+        var s = state();
+        s.todos = s.todos.filter(function (t) { return String(t.id) !== String(id); });
+        save(); renderTodos();
+      }
+      function harvest() {
+        var s = state();
+        if (s.xp < 100) return;
+        s.garden.push({
+          name: s.current.name,
+          kind: s.current.kind || 'flower',
+          color: s.current.color,
+          date: new Date().toLocaleDateString('zh-CN')
+        });
+        s.xp = 0;
+        var pool = mode === 'growth' ? FLOWER_TYPES : SPROUT_TYPES;
+        s.current = pool[Math.floor(Math.random() * pool.length)];
+        save(); renderPlant(); renderTodos();
+      }
+      function openGarden() {
+        var s = state();
+        var grid = document.getElementById('flower-grid');
+        if (!s.garden.length) {
+          grid.innerHTML = '<p class="garden-empty">还没有收获，完成待办攒满 100 就能收一株</p>';
+        } else {
+          grid.innerHTML = s.garden.slice().reverse().map(function (g) {
+            return '<div class="flower-item">' +
+              '<svg class="thumb-svg" viewBox="0 0 40 40">' + plantShape(g, 20, 20, 1.6) + '</svg>' +
+              '<strong>' + g.name + '</strong>' +
+              '<div class="date">' + (g.date || '') + '</div>' +
+            '</div>';
+          }).join('');
+        }
+        document.getElementById('garden-modal').classList.add('show');
+      }
+
+      document.addEventListener('click', function (ev) {
+        var el = ev.target.closest ? ev.target.closest('[data-act]') : null;
+        if (!el) return;
+        var act = el.getAttribute('data-act');
+        var id = el.getAttribute('data-id');
+        if (act === 'mode') {
+          mode = el.getAttribute('data-mode');
+          data.mode = mode;
+          save(); render();
+        } else if (act === 'add') {
+          addTodo();
+        } else if (act === 'toggle') {
+          toggleTodo(id);
+        } else if (act === 'del') {
+          deleteTodo(id);
+        } else if (act === 'harvest') {
+          harvest();
+        } else if (act === 'garden') {
+          openGarden();
+        } else if (act === 'close-garden') {
+          document.getElementById('garden-modal').classList.remove('show');
+        }
+      });
+
+      document.getElementById('garden-modal').addEventListener('click', function (ev) {
+        if (ev.target === this) this.classList.remove('show');
+      });
+
+      inputEl.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') addTodo();
+      });
+
+      if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      }
+
+      render();
+    })();
   </script>
 </body>
 </html>
