@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -281,7 +281,7 @@
 
   <ul class="todo-list" id="todo-list"></ul>
 
-  <p class="ver">植愈待办 v1.5 · 分类</p>
+  <p class="ver">植愈待办 v1.6 · 分类独立</p>
 
   <div class="modal" id="cat-modal">
     <div class="modal-content">
@@ -343,42 +343,59 @@
           return { id: t.id || (Date.now() + Math.random()), text: t.text, xp: Number(t.xp) || 25, done: !!t.done, catId: t.catId || null };
         }) : [];
       }
-      function normMode(obj, m) {
+      function normCats(list) {
+        var seen = {};
+        return Array.isArray(list) ? list.filter(function (c) {
+          return c && typeof c.name === 'string' && c.name.trim();
+        }).map(function (c, i) {
+          var name = c.name.replace(/\s+/g, ' ').trim().slice(0, 12);
+          var id = c.id || ('c' + i + Math.random().toString(36).slice(2, 5));
+          if (seen[id]) id = id + Math.random().toString(36).slice(2, 4);
+          seen[id] = true;
+          return { id: id, name: name, color: c.color || CAT_COLORS[i % CAT_COLORS.length] };
+        }) : [];
+      }
+      function cloneCat(c) { return { id: c.id, name: c.name, color: c.color }; }
+      function normMode(obj, m, fallbackCats) {
         var s = (obj && typeof obj === 'object') ? obj : {};
         var def = m === 'growth' ? FLOWER_TYPES[0] : SPROUT_TYPES[0];
         var cur = (s.current && s.current.name) ? s.current : def;
         if (!cur.kind) cur.kind = 'flower';
+        var modeCats = normCats(s.categories);
+        if (!modeCats.length && fallbackCats && fallbackCats.length) modeCats = fallbackCats.map(cloneCat);
+        var todos = normList(s.todos);
+        var alive = {};
+        modeCats.forEach(function (c) { alive[c.id] = true; });
+        todos.forEach(function (t) { if (t.catId && !alive[t.catId]) t.catId = null; });
         return {
           xp: Math.max(0, Number(s.xp) || 0),
           current: cur,
-          todos: normList(s.todos),
-          garden: Array.isArray(s.garden) ? s.garden.filter(function (g) { return g && g.name; }) : []
+          todos: todos,
+          garden: Array.isArray(s.garden) ? s.garden.filter(function (g) { return g && g.name; }) : [],
+          categories: modeCats
         };
       }
       function normalize(o) {
         o = (o && typeof o === 'object') ? o : {};
-        var cats = Array.isArray(o.categories) ? o.categories.filter(function (c) {
-          return c && typeof c.name === 'string' && c.name.trim();
-        }).map(function (c, i) {
-          return {
-            id: c.id || ('c' + i + Math.random().toString(36).slice(2, 5)),
-            name: c.name.replace(/\s+/g, ' ').trim().slice(0, 12),
-            color: c.color || CAT_COLORS[i % CAT_COLORS.length]
-          };
-        }) : [];
+        // 旧版分类放在顶层、两个模式共用；迁移时各复制一份，之后各管各的
+        var legacy = Array.isArray(o.categories) ? normCats(o.categories) : [];
         var d = {
           mode: o.mode === 'chores' ? 'chores' : 'growth',
-          growth: normMode(o.growth, 'growth'),
-          chores: normMode(o.chores, 'chores'),
-          categories: cats,
-          ui: { activeCat: (o.ui && o.ui.activeCat) || 'all' }
+          growth: normMode(o.growth, 'growth', legacy),
+          chores: normMode(o.chores, 'chores', legacy),
+          ui: { activeCat: { growth: 'all', chores: 'all' } }
         };
-        var alive = {};
-        cats.forEach(function (c) { alive[c.id] = true; });
-        [d.growth, d.chores].forEach(function (m) {
-          m.todos.forEach(function (t) { if (t.catId && !alive[t.catId]) t.catId = null; });
+        if (legacy.length) {
+          if (!d.growth.categories.length) d.growth.categories = legacy.map(cloneCat);
+          if (!d.chores.categories.length) d.chores.categories = legacy.map(cloneCat);
+        }
+        var oldUi = (o.ui && o.ui.activeCat) || null;
+        ['growth', 'chores'].forEach(function (m) {
+          var want = (oldUi && typeof oldUi === 'object') ? oldUi[m] : oldUi;
+          if (!want || want === 'all') return;
+          var has = d[m].categories.some(function (c) { return c.id === want; });
+          if (has) d.ui.activeCat[m] = want;
         });
-        if (d.ui.activeCat !== 'all' && !alive[d.ui.activeCat]) d.ui.activeCat = 'all';
         return d;
       }
       function seed() {
@@ -412,6 +429,9 @@
         try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
       }
       function state() { return data[mode]; }
+      function cats() { return state().categories; }
+      function activeCatId() { return data.ui.activeCat[mode] || 'all'; }
+      function setActiveCat(id) { data.ui.activeCat[mode] = id || 'all'; save(); }
 
       /* ---------------- 图形 ---------------- */
       function frac(n) { return n - Math.floor(n); }
@@ -569,7 +589,8 @@
         var isGrowth = mode === 'growth';
         titleEl.textContent = isGrowth ? '🌱 植愈待办' : '🌾 琐碎草地';
         subEl.textContent = isGrowth ? '养成好习惯，养出你的花' : '做点零散小事，草地就长一点';
-        var actCat = data.ui.activeCat === 'all' ? null : catById(data.ui.activeCat);
+        var curId = activeCatId();
+        var actCat = curId === 'all' ? null : catById(curId);
         inputEl.placeholder = actCat
           ? '添加到「' + actCat.name + '」，回车即可'
           : (isGrowth ? '输入一件待办小事...' : '输入一件零碎小事，比如自行车打气...');
@@ -604,7 +625,8 @@
 
       function renderTodos() {
         var s = state();
-        var activeCat = data.ui.activeCat === 'all' ? null : catById(data.ui.activeCat);
+        var curTodoCat = activeCatId();
+        var activeCat = curTodoCat === 'all' ? null : catById(curTodoCat);
         var list = activeCat ? s.todos.filter(function (t) { return t.catId === activeCat.id; }) : s.todos;
 
         listEl.innerHTML = '';
@@ -660,7 +682,7 @@
             pill.style.color = cat.color;
             pill.setAttribute('data-act', 'pickcat');
             pill.setAttribute('data-id', item.id);
-          } else if (data.categories.length) {
+          } else if (cats().length) {
             pill = document.createElement('button');
             pill.className = 'cat-pill ghost';
             pill.textContent = '＋分类';
@@ -712,7 +734,7 @@
         if (!text) return;
         var xp = parseInt(document.getElementById('xp-select').value, 10) || 25;
         var s = state();
-        s.todos.unshift({ id: Date.now() + Math.random(), text: text, xp: xp, done: false, catId: data.ui.activeCat === 'all' ? null : data.ui.activeCat });
+        s.todos.unshift({ id: Date.now() + Math.random(), text: text, xp: xp, done: false, catId: activeCatId() === 'all' ? null : activeCatId() });
         inputEl.value = '';
         autoGrow();
         save(); renderTodos();
@@ -733,7 +755,8 @@
       }
       function catById(id) {
         if (!id) return null;
-        for (var i = 0; i < data.categories.length; i++) if (data.categories[i].id === id) return data.categories[i];
+        var list = cats();
+        for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
         return null;
       }
       var toastEl = null, toastTimer = null;
@@ -749,10 +772,10 @@
         var s = state();
         var counts = {};
         s.todos.forEach(function (t) { var k = t.catId || ''; counts[k] = (counts[k] || 0) + 1; });
-        var active = data.ui.activeCat;
+        var active = activeCatId();
         var html = '<button class="cat-chip' + (active === 'all' ? ' on' : '') + '" data-act="filter-cat" data-cat="all"' +
                    (active === 'all' ? ' style="--cat:var(--primary)"' : '') + '>全部<i>' + s.todos.length + '</i></button>';
-        data.categories.forEach(function (c) {
+        cats().forEach(function (c) {
           var on = active === c.id;
           html += '<button class="cat-chip' + (on ? ' on' : '') + '" data-act="filter-cat" data-cat="' + c.id + '"' +
                   (on ? ' style="--cat:' + c.color + '"' : '') + '>' +
@@ -767,7 +790,7 @@
         var s = state();
         if (catView.kind === 'manage') {
           catModalTitle.textContent = '分类管理';
-          var rows = data.categories.map(function (c) {
+          var rows = cats().map(function (c) {
             var n = s.todos.filter(function (t) { return t.catId === c.id; }).length;
             if (catView.renameId === c.id) {
               return '<div class="cat-row">' +
@@ -787,7 +810,7 @@
           }).join('');
           catModalBody.innerHTML =
             '<div class="cat-new"><input id="cat-name-input" maxlength="12" placeholder="新分类名，比如 家务" /><button data-act="cat-create">创建</button></div>' +
-            (data.categories.length ? rows : '<p class="garden-empty">还没有分类，输入名字点「创建」</p>') +
+            (cats().length ? rows : '<p class="garden-empty">还没有分类，输入名字点「创建」</p>') +
             '<p class="hint">分类建好后会一直保留，即使里面没有待办。</p>';
         } else {
           catModalTitle.textContent = '移动到分类';
@@ -796,7 +819,7 @@
           var html = '<button class="cat-row" data-act="cat-set" data-id="">' +
             '<span class="cdot" style="background:var(--muted)"></span>' +
             '<span class="name">未分类</span>' + (cur ? '' : '<span class="cnt">✓</span>') + '</button>';
-          html += data.categories.map(function (c) {
+          html += cats().map(function (c) {
             return '<button class="cat-row" data-act="cat-set" data-id="' + c.id + '">' +
               '<span class="cdot" style="background:' + c.color + '"></span>' +
               '<span class="name">' + esc(c.name) + '</span>' + (cur === c.id ? '<span class="cnt">✓</span>' : '') + '</button>';
@@ -822,17 +845,17 @@
         var name = (rawName || '').replace(/\s+/g, ' ').trim().slice(0, 12);
         if (!name) { toastMsg('先输入分类名'); return; }
         var dup = null;
-        data.categories.forEach(function (c) { if (c.name.toLowerCase() === name.toLowerCase()) dup = c; });
+        cats().forEach(function (c) { if (c.name.toLowerCase() === name.toLowerCase()) dup = c; });
         if (dup) {
-          data.ui.activeCat = dup.id;
+          setActiveCat(dup.id);
           if (assignTodoId) { var t0 = findTodo(assignTodoId); if (t0) t0.catId = dup.id; }
           save(); renderCats(); renderTodos(); renderMode(); renderCatSheet();
           toastMsg('已经有「' + dup.name + '」了');
           return;
         }
-        var c = { id: genId('c'), name: name, color: CAT_COLORS[data.categories.length % CAT_COLORS.length] };
-        data.categories.push(c);
-        data.ui.activeCat = c.id;
+        var c = { id: genId('c'), name: name, color: CAT_COLORS[cats().length % CAT_COLORS.length] };
+        cats().push(c);
+        data.ui.activeCat[mode] = c.id;
         if (assignTodoId) { var t = findTodo(assignTodoId); if (t) t.catId = c.id; }
         save(); renderCats(); renderTodos(); renderMode(); renderCatSheet();
         toastMsg('已创建「' + name + '」，新增的待办会归到这里');
@@ -851,11 +874,9 @@
       function deleteCat(id) {
         var c = catById(id);
         if (!c) return;
-        data.categories = data.categories.filter(function (x) { return x.id !== id; });
-        ['growth', 'chores'].forEach(function (k) {
-          data[k].todos.forEach(function (t) { if (t.catId === id) t.catId = null; });
-        });
-        if (data.ui.activeCat === id) data.ui.activeCat = 'all';
+        state().categories = cats().filter(function (x) { return x.id !== id; });
+        state().todos.forEach(function (t) { if (t.catId === id) t.catId = null; });
+        if (activeCatId() === id) setActiveCat('all');
         save(); renderCats(); renderTodos(); renderMode(); renderCatSheet();
         toastMsg('已删除「' + c.name + '」');
       }
@@ -866,7 +887,7 @@
         if (!name) { toastMsg('名字不能为空'); return; }
         var c = catById(id);
         if (!c) return;
-        var clash = data.categories.some(function (x) { return x.id !== id && x.name.toLowerCase() === name.toLowerCase(); });
+        var clash = cats().some(function (x) { return x.id !== id && x.name.toLowerCase() === name.toLowerCase(); });
         if (clash) { toastMsg('已经有同名分类'); return; }
         c.name = name;
         catView.renameId = null;
@@ -926,8 +947,8 @@
         } else if (act === 'close-garden') {
           document.getElementById('garden-modal').classList.remove('show');
         } else if (act === 'filter-cat') {
-          data.ui.activeCat = el.getAttribute('data-cat') || 'all';
-          save(); renderCats(); renderTodos(); renderMode();
+          setActiveCat(el.getAttribute('data-cat'));
+          renderCats(); renderTodos(); renderMode();
         } else if (act === 'cat-manager') {
           openCatManager();
         } else if (act === 'pickcat') {
@@ -983,7 +1004,7 @@
       });
 
       /* ---------------- 版本自检（解决"后台恢复后一直停旧版"） ---------------- */
-      var APP_VERSION = '1.5';
+      var APP_VERSION = '1.6';
       var lastVerCheck = 0;
       function reloadForUpdate() {
         var last = 0;

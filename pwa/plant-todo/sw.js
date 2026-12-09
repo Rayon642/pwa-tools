@@ -1,7 +1,7 @@
-// 植愈待办 · 子作用域 Service Worker
+﻿// 植愈待办 · 子作用域 Service Worker
 // 策略：导航请求强制回源（绕过浏览器 HTTP 缓存），静态资源缓存优先。
 // 之前是纯缓存优先，导致装成 PWA 后长期拿到旧页面。
-const CACHE_NAME = 'plant-todo-v6';
+const CACHE_NAME = 'plant-todo-v7';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
