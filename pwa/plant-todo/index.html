@@ -163,6 +163,62 @@
       background: var(--card); border: 1px dashed var(--border); border-radius: 14px; line-height: 1.6;
     }
 
+    /* ---------- 分类 ---------- */
+    .cat-bar {
+      display: flex; gap: 7px; overflow-x: auto; padding: 2px 2px 9px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .cat-bar::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      font-size: 12.5px; font-weight: 700; padding: 7px 11px; border-radius: 12px;
+      cursor: pointer; font-family: inherit; white-space: nowrap; line-height: 1;
+      transition: transform .14s ease, background .2s ease, color .2s ease;
+    }
+    .cat-chip:active { transform: scale(.95); }
+    .cat-chip i { font-style: normal; font-size: 10px; opacity: .65; font-variant-numeric: tabular-nums; }
+    .cat-chip .cdot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; }
+    .cat-chip.on { color: #fff; border-color: transparent; background: var(--cat, var(--primary)); }
+    .cat-chip.on i { opacity: .85; }
+    .cat-chip.add { color: var(--primary); border-style: dashed; padding: 7px 13px; font-size: 14px; }
+    .cat-pill {
+      flex: 0 0 auto; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      border: none; background: var(--soft); font-size: 10px; font-weight: 700; padding: 3px 7px;
+      border-radius: 7px; cursor: pointer; font-family: inherit; margin-left: 6px; line-height: 1.4;
+    }
+    .cat-pill.ghost { background: transparent; color: var(--muted); border: 1px dashed var(--border); opacity: .75; font-weight: 600; }
+    .cat-row {
+      display: flex; align-items: center; gap: 9px; width: 100%;
+      padding: 10px 2px; border: none; border-bottom: 1px dashed var(--border);
+      background: none; font-family: inherit; text-align: left; cursor: pointer;
+    }
+    .cat-row:last-of-type { border-bottom: none; }
+    .cat-row .name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cat-row .cnt { font-size: 11px; color: var(--muted); }
+    .cat-row .mini { border: none; background: none; color: var(--muted); font-size: 13px; padding: 6px 5px; cursor: pointer; font-family: inherit; }
+    .cat-row .cdot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
+    .cat-new { display: flex; gap: 8px; margin: 2px 0 12px; }
+    .cat-new input {
+      flex: 1; min-width: 0; padding: 11px 13px; border: 1px solid var(--border);
+      border-radius: 12px; background: var(--bg); color: var(--text);
+      font-size: 14px; font-family: inherit; outline: none;
+    }
+    .cat-new input:focus { border-color: var(--primary-light); }
+    .cat-new button {
+      flex: 0 0 auto; border: none; background: var(--primary); color: #fff; border-radius: 12px;
+      padding: 0 16px; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer;
+    }
+    .cat-new button:active { transform: scale(.96); }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 10px); z-index: 90; pointer-events: none;
+      background: rgba(27, 67, 50, .93); color: #fff; font-size: 13px; font-weight: 600;
+      padding: 10px 16px; border-radius: 14px; opacity: 0; max-width: 82vw; text-align: center;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
     /* ---------- 图鉴 ---------- */
     .modal {
       position: fixed; inset: 0; background: rgba(0, 0, 0, .4);
@@ -208,6 +264,8 @@
     <button class="harvest-btn" id="harvest-btn" data-act="harvest">✨ 收入花园并种下新种子</button>
   </section>
 
+  <div class="cat-bar" id="cat-bar"></div>
+
   <div class="input-box">
     <textarea id="todo-input" rows="1" maxlength="300" placeholder="输入一件待办小事..." enterkeyhint="done"></textarea>
     <div class="input-row">
@@ -221,6 +279,16 @@
   </div>
 
   <ul class="todo-list" id="todo-list"></ul>
+
+  <div class="modal" id="cat-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="cat-modal-title">分类管理</h3>
+        <button class="modal-close" data-act="close-cat">✕</button>
+      </div>
+      <div id="cat-modal-body"></div>
+    </div>
+  </div>
 
   <div class="modal" id="garden-modal">
     <div class="modal-content">
@@ -258,6 +326,9 @@
         { name: '蓝铃花', kind: 'flower', color: '#4cc9f0' }
       ];
 
+      // 分类色板：新建分类时按顺序取色
+      var CAT_COLORS = ['#52b788', '#4cc9f0', '#ffb703', '#ff8fab', '#b5179e', '#f4845f', '#43aa8b', '#8fbf4a', '#7b6cf6', '#e07a5f'];
+
       var data = load();
       var mode = data.mode;
 
@@ -266,7 +337,7 @@
         return Array.isArray(list) ? list.filter(function (t) {
           return t && typeof t.text === 'string';
         }).map(function (t) {
-          return { id: t.id || (Date.now() + Math.random()), text: t.text, xp: Number(t.xp) || 25, done: !!t.done };
+          return { id: t.id || (Date.now() + Math.random()), text: t.text, xp: Number(t.xp) || 25, done: !!t.done, catId: t.catId || null };
         }) : [];
       }
       function normMode(obj, m) {
@@ -283,11 +354,29 @@
       }
       function normalize(o) {
         o = (o && typeof o === 'object') ? o : {};
-        return {
+        var cats = Array.isArray(o.categories) ? o.categories.filter(function (c) {
+          return c && typeof c.name === 'string' && c.name.trim();
+        }).map(function (c, i) {
+          return {
+            id: c.id || ('c' + i + Math.random().toString(36).slice(2, 5)),
+            name: c.name.replace(/\s+/g, ' ').trim().slice(0, 12),
+            color: c.color || CAT_COLORS[i % CAT_COLORS.length]
+          };
+        }) : [];
+        var d = {
           mode: o.mode === 'chores' ? 'chores' : 'growth',
           growth: normMode(o.growth, 'growth'),
-          chores: normMode(o.chores, 'chores')
+          chores: normMode(o.chores, 'chores'),
+          categories: cats,
+          ui: { activeCat: (o.ui && o.ui.activeCat) || 'all' }
         };
+        var alive = {};
+        cats.forEach(function (c) { alive[c.id] = true; });
+        [d.growth, d.chores].forEach(function (m) {
+          m.todos.forEach(function (t) { if (t.catId && !alive[t.catId]) t.catId = null; });
+        });
+        if (d.ui.activeCat !== 'all' && !alive[d.ui.activeCat]) d.ui.activeCat = 'all';
+        return d;
       }
       function seed() {
         var d = normalize({ mode: 'growth' });
@@ -466,13 +555,21 @@
       var subEl = document.getElementById('app-sub');
       var inputEl = document.getElementById('todo-input');
       var gardenLabel = document.getElementById('garden-label');
+      var catBarEl = document.getElementById('cat-bar');
+      var catModal = document.getElementById('cat-modal');
+      var catModalBody = document.getElementById('cat-modal-body');
+      var catModalTitle = document.getElementById('cat-modal-title');
+      var catView = { kind: 'manage', todoId: null, renameId: null };
 
       function renderMode() {
         document.body.setAttribute('data-mode', mode);
         var isGrowth = mode === 'growth';
         titleEl.textContent = isGrowth ? '🌱 植愈待办' : '🌾 琐碎草地';
         subEl.textContent = isGrowth ? '养成好习惯，养出你的花' : '做点零散小事，草地就长一点';
-        inputEl.placeholder = isGrowth ? '输入一件待办小事...' : '输入一件零碎小事，比如自行车打气...';
+        var actCat = data.ui.activeCat === 'all' ? null : catById(data.ui.activeCat);
+        inputEl.placeholder = actCat
+          ? '添加到「' + actCat.name + '」，回车即可'
+          : (isGrowth ? '输入一件待办小事...' : '输入一件零碎小事，比如自行车打气...');
         gardenLabel.textContent = isGrowth ? '🌸 图鉴' : '🌿 图鉴';
         document.getElementById('garden-title').textContent = isGrowth ? '🌸 我的花朵收藏' : '🌿 我的小植物收藏';
         var segs = document.querySelectorAll('.seg');
@@ -504,6 +601,9 @@
 
       function renderTodos() {
         var s = state();
+        var activeCat = data.ui.activeCat === 'all' ? null : catById(data.ui.activeCat);
+        var list = activeCat ? s.todos.filter(function (t) { return t.catId === activeCat.id; }) : s.todos;
+
         listEl.innerHTML = '';
         if (!s.todos.length) {
           var tip = document.createElement('li');
@@ -514,7 +614,20 @@
           listEl.appendChild(tip);
           return;
         }
-        s.todos.forEach(function (item) {
+        if (!list.length) {
+          var tip2 = document.createElement('li');
+          tip2.className = 'empty-tip';
+          tip2.textContent = '「' + activeCat.name + '」下还没有待办 ';
+          var back = document.createElement('button');
+          back.className = 'pick';
+          back.textContent = '查看全部';
+          back.setAttribute('data-act', 'filter-cat');
+          back.setAttribute('data-cat', 'all');
+          tip2.appendChild(back);
+          listEl.appendChild(tip2);
+          return;
+        }
+        list.forEach(function (item) {
           var li = document.createElement('li');
           li.className = 'todo-item' + (item.done ? ' done' : '');
 
@@ -535,8 +648,26 @@
           xpTag.className = 'xp-tag';
           xpTag.textContent = '+' + item.xp;
 
+          var cat = item.catId ? catById(item.catId) : null;
+          var pill = null;
+          if (cat) {
+            pill = document.createElement('button');
+            pill.className = 'cat-pill';
+            pill.textContent = cat.name;
+            pill.style.color = cat.color;
+            pill.setAttribute('data-act', 'pickcat');
+            pill.setAttribute('data-id', item.id);
+          } else if (data.categories.length) {
+            pill = document.createElement('button');
+            pill.className = 'cat-pill ghost';
+            pill.textContent = '＋分类';
+            pill.setAttribute('data-act', 'pickcat');
+            pill.setAttribute('data-id', item.id);
+          }
+
           left.appendChild(circle);
           left.appendChild(title);
+          if (pill) left.appendChild(pill);
           left.appendChild(xpTag);
 
           var del = document.createElement('button');
@@ -551,7 +682,7 @@
         });
       }
 
-      function render() { renderMode(); renderPlant(); renderTodos(); }
+      function render() { renderMode(); renderPlant(); renderCats(); renderTodos(); }
 
       /* ---------------- 交互 ---------------- */
       function findTodo(id) {
@@ -578,7 +709,7 @@
         if (!text) return;
         var xp = parseInt(document.getElementById('xp-select').value, 10) || 25;
         var s = state();
-        s.todos.unshift({ id: Date.now() + Math.random(), text: text, xp: xp, done: false });
+        s.todos.unshift({ id: Date.now() + Math.random(), text: text, xp: xp, done: false, catId: data.ui.activeCat === 'all' ? null : data.ui.activeCat });
         inputEl.value = '';
         autoGrow();
         save(); renderTodos();
@@ -588,6 +719,156 @@
         var s = state();
         s.todos = s.todos.filter(function (t) { return String(t.id) !== String(id); });
         save(); renderTodos();
+      }
+
+      /* ---------------- 分类 ---------------- */
+      function genId(p) { return (p || 'c') + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function catById(id) {
+        if (!id) return null;
+        for (var i = 0; i < data.categories.length; i++) if (data.categories[i].id === id) return data.categories[i];
+        return null;
+      }
+      var toastEl = null, toastTimer = null;
+      function toastMsg(msg) {
+        if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; document.body.appendChild(toastEl); }
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
+      }
+
+      function renderCats() {
+        var s = state();
+        var counts = {};
+        s.todos.forEach(function (t) { var k = t.catId || ''; counts[k] = (counts[k] || 0) + 1; });
+        var active = data.ui.activeCat;
+        var html = '<button class="cat-chip' + (active === 'all' ? ' on' : '') + '" data-act="filter-cat" data-cat="all"' +
+                   (active === 'all' ? ' style="--cat:var(--primary)"' : '') + '>全部<i>' + s.todos.length + '</i></button>';
+        data.categories.forEach(function (c) {
+          var on = active === c.id;
+          html += '<button class="cat-chip' + (on ? ' on' : '') + '" data-act="filter-cat" data-cat="' + c.id + '"' +
+                  (on ? ' style="--cat:' + c.color + '"' : '') + '>' +
+                  '<span class="cdot" style="background:' + (on ? 'rgba(255,255,255,.9)' : c.color) + '"></span>' +
+                  esc(c.name) + '<i>' + (counts[c.id] || 0) + '</i></button>';
+        });
+        html += '<button class="cat-chip add" data-act="cat-manager" aria-label="管理分类">＋</button>';
+        catBarEl.innerHTML = html;
+      }
+
+      function renderCatSheet() {
+        var s = state();
+        if (catView.kind === 'manage') {
+          catModalTitle.textContent = '分类管理';
+          var rows = data.categories.map(function (c) {
+            var n = s.todos.filter(function (t) { return t.catId === c.id; }).length;
+            if (catView.renameId === c.id) {
+              return '<div class="cat-row">' +
+                '<span class="cdot" style="background:' + c.color + '"></span>' +
+                '<input id="cat-rename-input" maxlength="12" value="' + esc(c.name) + '" style="flex:1;min-width:0;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;outline:none" />' +
+                '<button class="mini" data-act="cat-rename-save" data-id="' + c.id + '">保存</button>' +
+                '<button class="mini" data-act="cat-rename-cancel">取消</button>' +
+              '</div>';
+            }
+            return '<div class="cat-row">' +
+              '<span class="cdot" style="background:' + c.color + '"></span>' +
+              '<span class="name">' + esc(c.name) + '</span>' +
+              '<span class="cnt">' + n + ' 条</span>' +
+              '<button class="mini" data-act="cat-rename" data-id="' + c.id + '" aria-label="重命名">✎</button>' +
+              '<button class="mini" data-act="cat-del" data-id="' + c.id + '" aria-label="删除">🗑</button>' +
+            '</div>';
+          }).join('');
+          catModalBody.innerHTML =
+            '<div class="cat-new"><input id="cat-name-input" maxlength="12" placeholder="新分类名，比如 家务" /><button data-act="cat-create">创建</button></div>' +
+            (data.categories.length ? rows : '<p class="garden-empty">还没有分类，输入名字点「创建」</p>') +
+            '<p class="hint">分类建好后会一直保留，即使里面没有待办。</p>';
+        } else {
+          catModalTitle.textContent = '移动到分类';
+          var todo = findTodo(catView.todoId);
+          var cur = todo ? todo.catId : null;
+          var html = '<button class="cat-row" data-act="cat-set" data-id="">' +
+            '<span class="cdot" style="background:var(--muted)"></span>' +
+            '<span class="name">未分类</span>' + (cur ? '' : '<span class="cnt">✓</span>') + '</button>';
+          html += data.categories.map(function (c) {
+            return '<button class="cat-row" data-act="cat-set" data-id="' + c.id + '">' +
+              '<span class="cdot" style="background:' + c.color + '"></span>' +
+              '<span class="name">' + esc(c.name) + '</span>' + (cur === c.id ? '<span class="cnt">✓</span>' : '') + '</button>';
+          }).join('');
+          html += '<div class="cat-new" style="margin-top:12px"><input id="cat-name-input" maxlength="12" placeholder="新建分类并移入" /><button data-act="cat-create-pick">创建</button></div>';
+          catModalBody.innerHTML = html;
+        }
+      }
+
+      function openCatManager() {
+        catView = { kind: 'manage', todoId: null, renameId: null };
+        renderCatSheet();
+        catModal.classList.add('show');
+      }
+      function openCatPicker(todoId) {
+        catView = { kind: 'pick', todoId: todoId, renameId: null };
+        renderCatSheet();
+        catModal.classList.add('show');
+      }
+      function closeCatSheet() { catModal.classList.remove('show'); }
+
+      function createCat(rawName, assignTodoId) {
+        var name = (rawName || '').replace(/\s+/g, ' ').trim().slice(0, 12);
+        if (!name) { toastMsg('先输入分类名'); return; }
+        var dup = null;
+        data.categories.forEach(function (c) { if (c.name.toLowerCase() === name.toLowerCase()) dup = c; });
+        if (dup) {
+          data.ui.activeCat = dup.id;
+          if (assignTodoId) { var t0 = findTodo(assignTodoId); if (t0) t0.catId = dup.id; }
+          save(); renderCats(); renderTodos(); renderMode(); renderCatSheet();
+          toastMsg('已经有「' + dup.name + '」了');
+          return;
+        }
+        var c = { id: genId('c'), name: name, color: CAT_COLORS[data.categories.length % CAT_COLORS.length] };
+        data.categories.push(c);
+        data.ui.activeCat = c.id;
+        if (assignTodoId) { var t = findTodo(assignTodoId); if (t) t.catId = c.id; }
+        save(); renderCats(); renderTodos(); renderMode(); renderCatSheet();
+        toastMsg('已创建「' + name + '」，新增的待办会归到这里');
+      }
+
+      function setTodoCat(todoId, catId) {
+        var t = findTodo(todoId);
+        if (!t) return;
+        t.catId = catId || null;
+        save(); renderTodos(); renderCats();
+        closeCatSheet();
+        var c = catId ? catById(catId) : null;
+        toastMsg(c ? '已归到「' + c.name + '」' : '已设为未分类');
+      }
+
+      function deleteCat(id) {
+        var c = catById(id);
+        if (!c) return;
+        data.categories = data.categories.filter(function (x) { return x.id !== id; });
+        ['growth', 'chores'].forEach(function (k) {
+          data[k].todos.forEach(function (t) { if (t.catId === id) t.catId = null; });
+        });
+        if (data.ui.activeCat === id) data.ui.activeCat = 'all';
+        save(); renderCats(); renderTodos(); renderMode(); renderCatSheet();
+        toastMsg('已删除「' + c.name + '」');
+      }
+
+      function saveCatRename(id) {
+        var inp = document.getElementById('cat-rename-input');
+        var name = (inp && inp.value || '').replace(/\s+/g, ' ').trim().slice(0, 12);
+        if (!name) { toastMsg('名字不能为空'); return; }
+        var c = catById(id);
+        if (!c) return;
+        var clash = data.categories.some(function (x) { return x.id !== id && x.name.toLowerCase() === name.toLowerCase(); });
+        if (clash) { toastMsg('已经有同名分类'); return; }
+        c.name = name;
+        catView.renameId = null;
+        save(); renderCats(); renderTodos(); renderMode(); renderCatSheet();
+        toastMsg('已改名');
       }
       function harvest() {
         var s = state();
@@ -641,11 +922,53 @@
           openGarden();
         } else if (act === 'close-garden') {
           document.getElementById('garden-modal').classList.remove('show');
+        } else if (act === 'filter-cat') {
+          data.ui.activeCat = el.getAttribute('data-cat') || 'all';
+          save(); renderCats(); renderTodos(); renderMode();
+        } else if (act === 'cat-manager') {
+          openCatManager();
+        } else if (act === 'pickcat') {
+          openCatPicker(id);
+        } else if (act === 'close-cat') {
+          closeCatSheet();
+        } else if (act === 'cat-create') {
+          createCat(document.getElementById('cat-name-input').value, null);
+        } else if (act === 'cat-create-pick') {
+          createCat(document.getElementById('cat-name-input').value, catView.todoId);
+        } else if (act === 'cat-set') {
+          setTodoCat(catView.todoId, el.getAttribute('data-id'));
+        } else if (act === 'cat-del') {
+          deleteCat(id);
+        } else if (act === 'cat-rename') {
+          catView.renameId = id;
+          renderCatSheet();
+        } else if (act === 'cat-rename-cancel') {
+          catView.renameId = null;
+          renderCatSheet();
+        } else if (act === 'cat-rename-save') {
+          saveCatRename(id);
         }
       });
 
       document.getElementById('garden-modal').addEventListener('click', function (ev) {
         if (ev.target === this) this.classList.remove('show');
+      });
+
+      catModal.addEventListener('click', function (ev) {
+        if (ev.target === this) closeCatSheet();
+      });
+
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Enter') return;
+        var t = ev.target;
+        if (!t || !t.id) return;
+        if (t.id === 'cat-name-input') {
+          ev.preventDefault();
+          createCat(t.value, catView.kind === 'pick' ? catView.todoId : null);
+        } else if (t.id === 'cat-rename-input') {
+          ev.preventDefault();
+          saveCatRename(catView.renameId);
+        }
       });
 
       inputEl.addEventListener('input', autoGrow);
