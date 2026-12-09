@@ -218,6 +218,7 @@
       transition: opacity .2s ease, transform .2s ease;
     }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .ver { text-align: center; font-size: 10.5px; color: var(--muted); opacity: .7; margin-top: 20px; letter-spacing: .02em; }
 
     /* ---------- 图鉴 ---------- */
     .modal {
@@ -279,6 +280,8 @@
   </div>
 
   <ul class="todo-list" id="todo-list"></ul>
+
+  <p class="ver">植愈待办 v1.4 · 分类</p>
 
   <div class="modal" id="cat-modal">
     <div class="modal-content">
@@ -980,7 +983,15 @@
       });
 
       if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
+        var hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (!hadController) { hadController = true; return; }
+          location.reload();
+        });
+        navigator.serviceWorker.register('./sw.js').then(function (reg) {
+          setTimeout(function () { reg.update().catch(function () {}); }, 3000);
+          setInterval(function () { reg.update().catch(function () {}); }, 30 * 60 * 1000);
+        }).catch(function () {});
       }
 
       render();
