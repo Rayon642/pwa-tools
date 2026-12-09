@@ -281,7 +281,7 @@
 
   <ul class="todo-list" id="todo-list"></ul>
 
-  <p class="ver">植愈待办 v1.4 · 分类</p>
+  <p class="ver">植愈待办 v1.5 · 分类</p>
 
   <div class="modal" id="cat-modal">
     <div class="modal-content">
@@ -981,6 +981,33 @@
           addTodo();
         }
       });
+
+      /* ---------------- 版本自检（解决"后台恢复后一直停旧版"） ---------------- */
+      var APP_VERSION = '1.5';
+      var lastVerCheck = 0;
+      function reloadForUpdate() {
+        var last = 0;
+        try { last = Number(sessionStorage.getItem('plant_ver_reload') || 0); } catch (e) {}
+        if (Date.now() - last < 60000) return;
+        try { sessionStorage.setItem('plant_ver_reload', String(Date.now())); } catch (e) {}
+        location.reload();
+      }
+      function checkVersion(force) {
+        var now = Date.now();
+        if (!force && now - lastVerCheck < 60000) return;
+        lastVerCheck = now;
+        fetch('./version.json?t=' + now, { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (v) {
+            if (v && v.version && v.version !== APP_VERSION) reloadForUpdate();
+          })
+          .catch(function () {});
+      }
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) checkVersion(false);
+      });
+      window.addEventListener('load', function () { checkVersion(true); });
+      setInterval(function () { checkVersion(false); }, 20 * 60 * 1000);
 
       if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
         var hadController = !!navigator.serviceWorker.controller;

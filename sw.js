@@ -1,7 +1,7 @@
-// 个人效率工具箱 —— 根作用域 Service Worker
+﻿// 个人效率工具箱 —— 根作用域 Service Worker
 // 只缓存工具箱入口本身，子工具的缓存由各自的 sw.js 负责（在 pwa/<name>/ 作用域内）。
 
-const CACHE_NAME = 'toolbox-shell-v2';
+const CACHE_NAME = 'toolbox-shell-v3';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -29,10 +29,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // 导航请求：网络优先，离线时回退到缓存的入口页
+  // 导航请求：绕过浏览器 HTTP 缓存，避免 PWA 长时间停在旧页面；离线回退到缓存
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => caches.match('./index.html'))
+      fetch(req, { cache: 'no-cache' }).catch(() => caches.match('./index.html'))
     );
     return;
   }
