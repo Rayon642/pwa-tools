@@ -156,6 +156,7 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   .ver { text-align: center; font-size: 10.5px; color: var(--muted); opacity: .7; margin-top: 18px; }
+
 </style>
 </head>
 <body>
@@ -169,7 +170,7 @@
 
 <section class="card">
   <div class="row">
-    <input id="amt-from" type="text" name="fx-amt-a" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" value="100" aria-label="金额" />
+    <input id="amt-from" type="search" name="fx-amt-a" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" value="100" aria-label="金额" />
     <button class="cur" data-act="pick" data-side="from">
       <span class="flag" id="flag-from">🇺🇸</span><span id="code-from">USD</span>
     </button>
@@ -180,7 +181,7 @@
   </div>
 
   <div class="row out">
-    <input id="amt-to" type="text" name="fx-amt-b" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" aria-label="换算结果" />
+    <input id="amt-to" type="search" name="fx-amt-b" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" aria-label="换算结果" />
     <button class="cur" data-act="pick" data-side="to">
       <span class="flag" id="flag-to">🇨🇳</span><span id="code-to">CNY</span>
     </button>
@@ -198,7 +199,7 @@
 </div>
 
 <p class="tip">汇率每日自动更新一次；打开页面时若数据已过期会自动拉取。</p>
-<p class="ver">汇率计算器 v1.2</p>
+<p class="ver">汇率计算器 v1.3</p>
 
 <div class="sheet-wrap" id="sheet-wrap" hidden>
   <div class="scrim" data-act="close-sheet"></div>
@@ -216,7 +217,7 @@
   'use strict';
 
   var KEY = 'fx_v1';
-  var APP_VERSION = '1.2';
+  var APP_VERSION = '1.3';
 
   // 国旗：非 X 开头的代码取前两位字母转区域指示符（USD→🇺🇸、IDR→🇮🇩）
   function flagFor(code) {

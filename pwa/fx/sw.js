@@ -1,6 +1,6 @@
 ﻿// 汇率计算器 · 子作用域 Service Worker
 // 导航强制回源（避免 PWA 长期停在旧页），静态资源缓存优先；接口请求不拦截。
-const CACHE_NAME = 'fx-v3';
+const CACHE_NAME = 'fx-v4';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {

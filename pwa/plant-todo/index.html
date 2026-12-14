@@ -281,7 +281,7 @@
 
   <ul class="todo-list" id="todo-list"></ul>
 
-  <p class="ver">植愈待办 v1.7 · 输入规范</p>
+  <p class="ver">植愈待办 v1.8 · 输入规范</p>
 
   <div class="modal" id="cat-modal">
     <div class="modal-content">
@@ -810,7 +810,7 @@
             if (catView.renameId === c.id) {
               return '<div class="cat-row">' +
                 '<span class="cdot" style="background:' + c.color + '"></span>' +
-                '<input id="cat-rename-input" maxlength="12" value="' + esc(c.name) + '" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" style="flex:1;min-width:0;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;outline:none" />' +
+                '<input id="cat-rename-input" type="search" name="todo-cat-rename" maxlength="12" value="' + esc(c.name) + '" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" style="flex:1;min-width:0;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;outline:none" />' +
                 '<button class="mini" data-act="cat-rename-save" data-id="' + c.id + '">保存</button>' +
                 '<button class="mini" data-act="cat-rename-cancel">取消</button>' +
               '</div>';
@@ -824,7 +824,7 @@
             '</div>';
           }).join('');
           catModalBody.innerHTML =
-            '<div class="cat-new"><input id="cat-name-input" maxlength="12" placeholder="新分类名，比如 家务" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" /><button data-act="cat-create">创建</button></div>' +
+            '<div class="cat-new"><input id="cat-name-input" type="search" name="todo-cat" maxlength="12" placeholder="新分类名，比如 家务" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" /><button data-act="cat-create">创建</button></div>' +
             (cats().length ? rows : '<p class="garden-empty">还没有分类，输入名字点「创建」</p>') +
             '<p class="hint">分类建好后会一直保留，即使里面没有待办。</p>';
         } else {
@@ -839,7 +839,7 @@
               '<span class="cdot" style="background:' + c.color + '"></span>' +
               '<span class="name">' + esc(c.name) + '</span>' + (cur === c.id ? '<span class="cnt">✓</span>' : '') + '</button>';
           }).join('');
-          html += '<div class="cat-new" style="margin-top:12px"><input id="cat-name-input" maxlength="12" placeholder="新建分类并移入" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" /><button data-act="cat-create-pick">创建</button></div>';
+          html += '<div class="cat-new" style="margin-top:12px"><input id="cat-name-input" type="search" name="todo-cat" maxlength="12" placeholder="新建分类并移入" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" /><button data-act="cat-create-pick">创建</button></div>';
           catModalBody.innerHTML = html;
         }
         hardenInputs();
@@ -1020,7 +1020,7 @@
       });
 
       /* ---------------- 版本自检（解决"后台恢复后一直停旧版"） ---------------- */
-      var APP_VERSION = '1.7';
+      var APP_VERSION = '1.8';
       var lastVerCheck = 0;
       function reloadForUpdate() {
         var last = 0;

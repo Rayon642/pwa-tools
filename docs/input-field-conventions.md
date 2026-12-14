@@ -19,7 +19,7 @@
 
 ```html
 <input
-  type="text"
+  type="search"
   name="fx-amt-a"
   inputmode="decimal"
   autocomplete="off"
@@ -35,12 +35,17 @@
 
 | 属性 | 作用 |
 |---|---|
-| `type="text"` / `"search"` | **不要**用裸 `<input>`；`search` 会被 Chrome 排除在自动填充分类外 |
-| `name` | 用业务前缀（`fx-`、`todo-`），避免 `email` / `user` / `card` 这类词 |
-| `autocomplete="off"` | 基础开关（Chrome 对密码框会忽略，所以要配合其它属性） |
+| **`type="search"`** | **关键**。Chrome 会把 search 类型排除在自动填充分类之外，实测能消掉键盘上方那条「钥匙 / 卡片 / 定位」栏；纯 `type="text"` 即使写了 `autocomplete="off"` 仍会被识别 |
+| `inputmode="decimal"` | 数字输入用，仍弹出数字键盘（不影响 `type="search"` 的排除效果） |
+| `name` | 用业务前缀（`fx-`、`todo-`、`beat-`），避免 `email` / `user` / `card` 这类词 |
+| `autocomplete="off"` | 基础开关（Chrome 对密码框会忽略，所以要配合 `type="search"`） |
 | `autocorrect` / `autocapitalize` / `spellcheck` | 关闭输入法改写与拼写建议 |
 | `data-lpignore` / `data-1p-ignore` | 1Password / LastPass 忽略该字段 |
 | `data-form-type="other"` | 告诉密码管理器这不是已知表单类型 |
+
+> **实测结论（2026-12）**：同一个页面上，`type="search"` 的搜索框不再触发自动填充条，而 `type="text"` 的金额框仍会触发。所以单行输入一律优先 `type="search"`。
+>
+> **限制**：`<textarea>` 没有 search 类型，多行输入只能靠属性 + 布局（`visualViewport` 适配）兜底。
 
 ### 动态生成的输入框
 

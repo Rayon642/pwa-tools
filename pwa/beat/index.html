@@ -833,7 +833,7 @@
     return '<div class="handle"></div>' +
       '<h2 class="sheet-h2">' + (f.id ? '编辑事项' : '新增事项') + '</h2>' +
       '<div class="field"><div class="label">名称</div>' +
-        '<input class="input" id="f-name" name="fx-name" maxlength="18" placeholder="例如：剪头发" value="' + esc(f.name) + '" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" />' +
+        '<input class="input" id="f-name" type="search" name="beat-name" maxlength="18" placeholder="例如：剪头发" value="' + esc(f.name) + '" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" />' +
       '</div>' +
       '<div class="field"><div class="label">图标</div><div class="emoji-grid">' +
         EMOJIS.map(function (x) {
