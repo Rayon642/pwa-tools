@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -36,6 +36,15 @@
 
     /* ---------- 头部 ---------- */
     header { margin-bottom: 20px; }
+    .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .refresh-btn {
+      flex: 0 0 auto; margin-top: 4px;
+      background: var(--card); border: 1px solid var(--border); color: var(--primary);
+      border-radius: 20px; padding: 7px 12px; font-size: 12px; font-weight: 600;
+      font-family: inherit; cursor: pointer; white-space: nowrap;
+    }
+    .refresh-btn:disabled { opacity: .6; }
+    .refresh-note { font-size: 11px; color: var(--muted); margin-top: 6px; min-height: 16px; }
     .eyebrow {
       font-size: 11px;
       letter-spacing: .14em;
@@ -138,9 +147,15 @@
 </head>
 <body>
   <header>
-    <p class="eyebrow">Personal Toolkit</p>
-    <h1>个人效率工具箱</h1>
+    <div class="head-row">
+      <div>
+        <p class="eyebrow">Personal Toolkit</p>
+        <h1>个人效率工具箱</h1>
+      </div>
+      <button class="refresh-btn" id="refresh-btn" type="button">↻ 更新</button>
+    </div>
     <p class="sub">一些自己写的小工具，点开即用 · 可离线安装到桌面</p>
+    <p class="refresh-note" id="refresh-note"></p>
   </header>
 
   <div class="section-title">
@@ -154,7 +169,7 @@
        不要用新窗口方式打开，这样在 PWA 窗口内跳转也不会弹出浏览器地址栏。
   ========================= -->
   <div class="cards">
-    <a class="card" href="./pwa/fx/?v=1.3">
+    <a class="card" href="./pwa/fx/">
       <div class="icon">💱</div>
       <div class="info">
         <div class="name">汇率计算器</div>
@@ -163,7 +178,7 @@
       <div class="chev">›</div>
     </a>
 
-    <a class="card" href="./pwa/beat/?v=1.2">
+    <a class="card" href="./pwa/beat/">
       <div class="icon">🥁</div>
       <div class="info">
         <div class="name">节拍</div>
@@ -172,7 +187,7 @@
       <div class="chev">›</div>
     </a>
 
-    <a class="card" href="./pwa/plant-todo/?v=1.8">
+    <a class="card" href="./pwa/plant-todo/">
       <div class="icon">🌱</div>
       <div class="info">
         <div class="name">植愈待办</div>
@@ -202,7 +217,7 @@
   </div>
 
   <footer>
-    个人效率工具箱 · 安装后可离线打开<br />
+    个人效率工具箱 · 安装后可离线打开 · 平时使用本地缓存，点右上角「更新」才会联网<br />
     新增工具路径：<code>pwa/&lt;名称&gt;/</code>
   </footer>
 
@@ -215,11 +230,55 @@
     })();
 
     // 注册 Service Worker（满足 Chrome PWA 安装条件）
+    // 页面与工具平时全部走本地缓存；只有点「更新」才会联网拉取新版
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', function () {
         navigator.serviceWorker.register('./sw.js').catch(function () {});
       });
     }
+
+    // 主动更新按钮
+    (function () {
+      var btn = document.getElementById('refresh-btn');
+      var note = document.getElementById('refresh-note');
+      if (!btn) return;
+      function setNote(t) { if (note) note.textContent = t || ''; }
+      btn.addEventListener('click', function () {
+        if (btn.disabled) return;
+        if (!('serviceWorker' in navigator)) {
+          setNote('当前浏览器不支持离线更新');
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = '更新中…';
+        setNote('');
+        var nav = navigator.serviceWorker;
+        nav.ready.then(function (reg) {
+          // 顺手检查一次 sw.js 有没有更新
+          try { reg.update().catch(function () {}); } catch (e) {}
+          var sw = reg.active || nav.controller;
+          if (!sw) throw new Error('no active worker');
+          return new Promise(function (resolve, reject) {
+            var ch = new MessageChannel();
+            var timer = setTimeout(function () { reject(new Error('timeout')); }, 30000);
+            ch.port1.onmessage = function (ev) { clearTimeout(timer); resolve(ev.data); };
+            sw.postMessage({ type: 'REFRESH_ALL' }, [ch.port2]);
+          }).then(function (res) {
+            if (!res || !res.ok) throw new Error('部分页面未更新');
+            return reg;
+          });
+        }).then(function (reg) {
+          try { if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+          btn.textContent = '已更新';
+          setNote('更新完成，正在重新加载…');
+          setTimeout(function () { location.reload(); }, 400);
+        }).catch(function (err) {
+          btn.disabled = false;
+          btn.textContent = '↻ 更新';
+          setNote('更新失败（' + ((err && err.message) || '网络异常') + '），继续使用本地缓存');
+        });
+      });
+    })();
   </script>
 </body>
 </html>

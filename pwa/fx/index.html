@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
@@ -199,7 +199,7 @@
 </div>
 
 <p class="tip">汇率每日自动更新一次；打开页面时若数据已过期会自动拉取。</p>
-<p class="ver">汇率计算器 v1.3</p>
+<p class="ver">汇率计算器 v1.4</p>
 
 <div class="sheet-wrap" id="sheet-wrap" hidden>
   <div class="scrim" data-act="close-sheet"></div>
@@ -217,7 +217,6 @@
   'use strict';
 
   var KEY = 'fx_v1';
-  var APP_VERSION = '1.3';
 
   // 国旗：非 X 开头的代码取前两位字母转区域指示符（USD→🇺🇸、IDR→🇮🇩）
   function flagFor(code) {
@@ -621,42 +620,15 @@
     if (!document.hidden && needsRefresh()) fetchRates(false);
   });
 
-  /* ---------- 版本自检（保证能拿到新版） ---------- */
-  var lastVerCheck = 0;
-  function reloadForUpdate() {
-    var last = 0;
-    try { last = Number(sessionStorage.getItem('fx_ver_reload') || 0); } catch (e) {}
-    if (Date.now() - last < 60000) return;
-    try { sessionStorage.setItem('fx_ver_reload', String(Date.now())); } catch (e) {}
-    location.reload();
-  }
-  function checkVersion() {
-    var now = Date.now();
-    if (now - lastVerCheck < 60000) return;
-    lastVerCheck = now;
-    fetch('./version.json?t=' + now, { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (v) { if (v && v.version && v.version !== APP_VERSION) reloadForUpdate(); })
-      .catch(function () {});
-  }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVersion(); });
-  window.addEventListener('load', function () { checkVersion(); });
-
   /* ---------- 启动 ---------- */
   hardenInputs();
   renderAll();
   if (needsRefresh()) fetchRates(false);
   else setTimeout(function () { if (needsRefresh()) fetchRates(false); }, 1500);
 
+  // 页面本身走缓存优先；不再自动检查版本，更新由门户的「更新」按钮统一处理
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-    var hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (!hadController) { hadController = true; return; }
-      location.reload();
-    });
-    navigator.serviceWorker.register('./sw.js').then(function (reg) {
-      setTimeout(function () { reg.update().catch(function () {}); }, 3000);
-    }).catch(function () {});
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
   }
 })();
 </script>

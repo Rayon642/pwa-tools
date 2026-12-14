@@ -1,25 +1,24 @@
 ﻿// 个人效率工具箱 —— 根作用域 Service Worker
-// 只缓存工具箱入口本身，子工具的缓存由各自的 sw.js 负责（在 pwa/<name>/ 作用域内）。
-
-const CACHE_NAME = 'toolbox-shell-v3';
+// 策略：除"点击更新"外一律读本地缓存，打开页面不访问网络。
+// 更新：页面发 REFRESH_ALL 消息，把根页面 + 各子工具的最新 HTML 写入各自缓存。
+const CACHE_NAME = 'toolbox-root';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const has = await cache.match('./index.html');
+    if (!has) await cache.addAll(ASSETS);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-      ))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k.indexOf('toolbox-shell-') === 0).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
@@ -29,25 +28,73 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // 导航请求：绕过浏览器 HTTP 缓存，避免 PWA 长时间停在旧页面；离线回退到缓存
+  // 导航：只用本地缓存，没有缓存才联网（首次安装）
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req, { cache: 'no-cache' }).catch(() => caches.match('./index.html'))
-    );
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match('./index.html');
+      if (cached) return cached;
+      try {
+        const res = await fetch(req);
+        if (res && res.ok) cache.put('./index.html', res.clone());
+        return res;
+      } catch (e) {
+        return new Response('离线中，且页面尚未缓存', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      }
+    })());
     return;
   }
 
-  // 静态资源：缓存优先，回填网络结果
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res && res.ok && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-        }
-        return res;
-      });
-    })
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(req);
+    if (cached) return cached;
+    try {
+      const res = await fetch(req);
+      if (res && res.ok && res.type === 'basic') cache.put(req, res.clone());
+      return res;
+    } catch (e) {
+      return new Response('offline', { status: 503 });
+    }
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type === 'SKIP_WAITING') { self.skipWaiting(); return; }
+  if (data.type !== 'REFRESH_ALL') return;
+
+  const port = event.ports && event.ports[0];
+  const targets = [
+    { cache: 'toolbox-root', path: './index.html' },
+    { cache: 'toolbox-plant-todo', path: './pwa/plant-todo/index.html' },
+    { cache: 'toolbox-beat', path: './pwa/beat/index.html' },
+    { cache: 'toolbox-fx', path: './pwa/fx/index.html' }
+  ];
+
+  event.waitUntil((async () => {
+    const results = [];
+    for (const t of targets) {
+      try {
+        const base = new URL(t.path, self.registration.scope);
+        const bust = new URL(base.href);
+        bust.searchParams.set('_', String(Date.now()));
+        const res = await fetch(bust.href, { cache: 'no-store' });
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : '?'));
+        const text = await res.text();
+        if (!/<!DOCTYPE html>/i.test(text) || text.length < 500) throw new Error('内容异常');
+        const cache = await caches.open(t.cache);
+        await cache.put(new Request(base.href), new Response(text, {
+          status: 200,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' }
+        }));
+        results.push({ cache: t.cache, ok: true });
+      } catch (err) {
+        results.push({ cache: t.cache, ok: false, error: String((err && err.message) || err) });
+      }
+    }
+    const payload = { ok: results.every((r) => r.ok), results };
+    if (port) port.postMessage(payload);
+    else if (event.source && event.source.postMessage) event.source.postMessage(payload);
+  })());
 });
