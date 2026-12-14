@@ -436,6 +436,21 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  // 统一关闭浏览器自动填充识别（账号/密码/地址/银行卡）
+  function hardenInputs() {
+    var list = document.querySelectorAll('input, textarea');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var t = (el.getAttribute('type') || 'text').toLowerCase();
+      if (t === 'file' || t === 'checkbox' || t === 'radio' || t === 'submit' || t === 'button') continue;
+      if (el.hasAttribute && el.hasAttribute('data-allow-autofill')) continue;
+      var attrs = {
+        autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none',
+        spellcheck: 'false', 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-form-type': 'other'
+      };
+      for (var k in attrs) if (attrs.hasOwnProperty(k)) el.setAttribute(k, attrs[k]);
+    }
+  }
   function tintA(hex, a) {
     var n = parseInt(hex.slice(1), 16);
     return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
@@ -722,6 +737,7 @@
     renderHero();
     renderFilters();
     renderList();
+    hardenInputs();
   }
 
   /* ================= 图表 ================= */
@@ -801,7 +817,7 @@
       '<button class="btn" data-act="record" data-id="' + it.id + '">' +
         (last && last.d === todayStr() ? '今天已经记过了' : '记录今天（' + prettyDate(todayStr()) + '）') + '</button>' +
       '<div class="backfill">' +
-        '<input class="input" type="date" id="bf-date" max="' + todayStr() + '" value="' + todayStr() + '" />' +
+        '<input class="input" type="date" id="bf-date" max="' + todayStr() + '" value="' + todayStr() + '" autocomplete="off" data-lpignore="true" data-form-type="other" />' +
         '<button class="pick" data-act="backfill" data-id="' + it.id + '">补记</button>' +
       '</div>' +
       '<div class="label">记录时间轴</div>' +
@@ -817,7 +833,7 @@
     return '<div class="handle"></div>' +
       '<h2 class="sheet-h2">' + (f.id ? '编辑事项' : '新增事项') + '</h2>' +
       '<div class="field"><div class="label">名称</div>' +
-        '<input class="input" id="f-name" maxlength="18" placeholder="例如：剪头发" value="' + esc(f.name) + '" />' +
+        '<input class="input" id="f-name" name="fx-name" maxlength="18" placeholder="例如：剪头发" value="' + esc(f.name) + '" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" />' +
       '</div>' +
       '<div class="field"><div class="label">图标</div><div class="emoji-grid">' +
         EMOJIS.map(function (x) {
@@ -838,12 +854,12 @@
         '<button class="pick ' + (isCustom ? 'on' : '') + '" data-act="cycle" data-d="custom">自定义</button>' +
       '</div>' +
       (isCustom ? '<input class="input" id="f-cycle" type="number" min="1" max="3650" placeholder="输入天数，比如 45" ' +
-        'style="margin-top:8px" value="' + esc(f.cycle && CYCLE_PRESETS.indexOf(f.cycle) === -1 ? f.cycle : '') + '" />' : '') +
+        'style="margin-top:8px" value="' + esc(f.cycle && CYCLE_PRESETS.indexOf(f.cycle) === -1 ? f.cycle : '') + '" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" />' : '') +
       '<p class="hint">设了周期，首页会按「该做了 / 超期」提醒你；不设就只看间隔。</p>' +
       '</div>' +
       (f.id ? '' :
         '<div class="field"><div class="label">第一次是哪天（可选）</div>' +
-          '<input class="input" id="f-first" type="date" max="' + todayStr() + '" value="' + esc(f.first || '') + '" />' +
+          '<input class="input" id="f-first" type="date" max="' + todayStr() + '" value="' + esc(f.first || '') + '" autocomplete="off" data-lpignore="true" data-form-type="other" />' +
           '<p class="hint">今天刚做过就选今天；清空则只建事项、不记记录。</p>' +
         '</div>') +
       '<button class="btn" data-act="saveform">' + (f.id ? '保存修改' : '添加事项') + '</button>' +
@@ -942,6 +958,7 @@
     }
     sheetEl.innerHTML = html;
     sheetEl.scrollTop = 0;
+    hardenInputs();
   }
   function openForm(id, preset) {
     if (id) {

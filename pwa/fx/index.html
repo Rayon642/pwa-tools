@@ -169,7 +169,7 @@
 
 <section class="card">
   <div class="row">
-    <input id="amt-from" inputmode="decimal" autocomplete="off" value="100" aria-label="金额" />
+    <input id="amt-from" type="text" name="fx-amt-a" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" value="100" aria-label="金额" />
     <button class="cur" data-act="pick" data-side="from">
       <span class="flag" id="flag-from">🇺🇸</span><span id="code-from">USD</span>
     </button>
@@ -180,7 +180,7 @@
   </div>
 
   <div class="row out">
-    <input id="amt-to" inputmode="decimal" autocomplete="off" aria-label="换算结果" />
+    <input id="amt-to" type="text" name="fx-amt-b" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" aria-label="换算结果" />
     <button class="cur" data-act="pick" data-side="to">
       <span class="flag" id="flag-to">🇨🇳</span><span id="code-to">CNY</span>
     </button>
@@ -198,7 +198,7 @@
 </div>
 
 <p class="tip">汇率每日自动更新一次；打开页面时若数据已过期会自动拉取。</p>
-<p class="ver">汇率计算器 v1.1</p>
+<p class="ver">汇率计算器 v1.2</p>
 
 <div class="sheet-wrap" id="sheet-wrap" hidden>
   <div class="scrim" data-act="close-sheet"></div>
@@ -216,7 +216,7 @@
   'use strict';
 
   var KEY = 'fx_v1';
-  var APP_VERSION = '1.1';
+  var APP_VERSION = '1.2';
 
   // 国旗：非 X 开头的代码取前两位字母转区域指示符（USD→🇺🇸、IDR→🇮🇩）
   function flagFor(code) {
@@ -370,6 +370,22 @@
     return isFinite(n) ? n : NaN;
   }
 
+  // 统一关闭浏览器自动填充识别（账号/密码/地址/银行卡）
+  function hardenInputs() {
+    var list = document.querySelectorAll('input, textarea');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var t = (el.getAttribute('type') || 'text').toLowerCase();
+      if (t === 'file' || t === 'checkbox' || t === 'radio' || t === 'submit' || t === 'button') continue;
+      if (el.hasAttribute && el.hasAttribute('data-allow-autofill')) continue;
+      var attrs = {
+        autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none',
+        spellcheck: 'false', 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-form-type': 'other'
+      };
+      for (var k in attrs) if (attrs.hasOwnProperty(k)) el.setAttribute(k, attrs[k]);
+    }
+  }
+
   var elFrom = document.getElementById('amt-from');
   var elTo = document.getElementById('amt-to');
   var elRate = document.getElementById('rate-line');
@@ -383,8 +399,7 @@
   var elRefresh = document.querySelector('[data-act="refresh"]');
 
   var toastTimer = null;
-  function toast(msg) {
-    elToast.textContent = msg;
+  function toast(msg) {    elToast.textContent = msg;
     elToast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { elToast.classList.remove('show'); }, 1900);
@@ -627,6 +642,7 @@
   window.addEventListener('load', function () { checkVersion(); });
 
   /* ---------- 启动 ---------- */
+  hardenInputs();
   renderAll();
   if (needsRefresh()) fetchRates(false);
   else setTimeout(function () { if (needsRefresh()) fetchRates(false); }, 1500);

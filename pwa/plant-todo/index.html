@@ -268,7 +268,7 @@
   <div class="cat-bar" id="cat-bar"></div>
 
   <div class="input-box">
-    <textarea id="todo-input" rows="1" maxlength="300" placeholder="输入一件待办小事..." enterkeyhint="done"></textarea>
+    <textarea id="todo-input" name="todo-text" rows="1" maxlength="300" placeholder="输入一件待办小事..." enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other"></textarea>
     <div class="input-row">
       <select id="xp-select">
         <option value="15">轻松 +15</option>
@@ -281,7 +281,7 @@
 
   <ul class="todo-list" id="todo-list"></ul>
 
-  <p class="ver">植愈待办 v1.6 · 分类独立</p>
+  <p class="ver">植愈待办 v1.7 · 输入规范</p>
 
   <div class="modal" id="cat-modal">
     <div class="modal-content">
@@ -707,7 +707,7 @@
         });
       }
 
-      function render() { renderMode(); renderPlant(); renderCats(); renderTodos(); }
+      function render() { renderMode(); renderPlant(); renderCats(); renderTodos(); hardenInputs(); }
 
       /* ---------------- 交互 ---------------- */
       function findTodo(id) {
@@ -759,6 +759,21 @@
         for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
         return null;
       }
+      // 统一关闭浏览器自动填充识别（账号/密码/地址/银行卡）
+      function hardenInputs() {
+        var list = document.querySelectorAll('input, textarea');
+        for (var i = 0; i < list.length; i++) {
+          var el = list[i];
+          var t = (el.getAttribute('type') || 'text').toLowerCase();
+          if (t === 'file' || t === 'checkbox' || t === 'radio' || t === 'submit' || t === 'button') continue;
+          if (el.hasAttribute && el.hasAttribute('data-allow-autofill')) continue;
+          var attrs = {
+            autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none',
+            spellcheck: 'false', 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-form-type': 'other'
+          };
+          for (var k in attrs) if (attrs.hasOwnProperty(k)) el.setAttribute(k, attrs[k]);
+        }
+      }
       var toastEl = null, toastTimer = null;
       function toastMsg(msg) {
         if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; document.body.appendChild(toastEl); }
@@ -795,7 +810,7 @@
             if (catView.renameId === c.id) {
               return '<div class="cat-row">' +
                 '<span class="cdot" style="background:' + c.color + '"></span>' +
-                '<input id="cat-rename-input" maxlength="12" value="' + esc(c.name) + '" style="flex:1;min-width:0;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;outline:none" />' +
+                '<input id="cat-rename-input" maxlength="12" value="' + esc(c.name) + '" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" style="flex:1;min-width:0;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;outline:none" />' +
                 '<button class="mini" data-act="cat-rename-save" data-id="' + c.id + '">保存</button>' +
                 '<button class="mini" data-act="cat-rename-cancel">取消</button>' +
               '</div>';
@@ -809,7 +824,7 @@
             '</div>';
           }).join('');
           catModalBody.innerHTML =
-            '<div class="cat-new"><input id="cat-name-input" maxlength="12" placeholder="新分类名，比如 家务" /><button data-act="cat-create">创建</button></div>' +
+            '<div class="cat-new"><input id="cat-name-input" maxlength="12" placeholder="新分类名，比如 家务" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" /><button data-act="cat-create">创建</button></div>' +
             (cats().length ? rows : '<p class="garden-empty">还没有分类，输入名字点「创建」</p>') +
             '<p class="hint">分类建好后会一直保留，即使里面没有待办。</p>';
         } else {
@@ -824,9 +839,10 @@
               '<span class="cdot" style="background:' + c.color + '"></span>' +
               '<span class="name">' + esc(c.name) + '</span>' + (cur === c.id ? '<span class="cnt">✓</span>' : '') + '</button>';
           }).join('');
-          html += '<div class="cat-new" style="margin-top:12px"><input id="cat-name-input" maxlength="12" placeholder="新建分类并移入" /><button data-act="cat-create-pick">创建</button></div>';
+          html += '<div class="cat-new" style="margin-top:12px"><input id="cat-name-input" maxlength="12" placeholder="新建分类并移入" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" /><button data-act="cat-create-pick">创建</button></div>';
           catModalBody.innerHTML = html;
         }
+        hardenInputs();
       }
 
       function openCatManager() {
@@ -1004,7 +1020,7 @@
       });
 
       /* ---------------- 版本自检（解决"后台恢复后一直停旧版"） ---------------- */
-      var APP_VERSION = '1.6';
+      var APP_VERSION = '1.7';
       var lastVerCheck = 0;
       function reloadForUpdate() {
         var last = 0;

@@ -1,6 +1,6 @@
-// 节拍 · 周期记录 —— 子作用域 Service Worker
+﻿// 节拍 · 周期记录 —— 子作用域 Service Worker
 // 只缓存本工具自身的入口与清单，供离线打开。
-const CACHE_NAME = 'beat-v2';
+const CACHE_NAME = 'beat-v3';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
