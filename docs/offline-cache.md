@@ -20,6 +20,7 @@
 | `toolbox-plant-todo` | 植愈待办 | `/pwa-tools/pwa/plant-todo/` |
 | `toolbox-beat` | 节拍 | `/pwa-tools/pwa/beat/` |
 | `toolbox-fx` | 汇率计算器 | `/pwa-tools/pwa/fx/` |
+| `toolbox-notes` | 便签 | `/pwa-tools/pwa/notes/` |
 
 旧版带版本号的缓存（`toolbox-shell-*`、`plant-todo-v*`、`beat-v*`、`fx-v*`）由各 SW 在 `activate` 时按自己前缀清理，不会误删别人的。
 

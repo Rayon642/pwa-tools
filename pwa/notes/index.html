@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#f6f3ec" />
+<meta name="description" content="随手记下，自动保存。支持清单、置顶、颜色分类、搜索与回收站。" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="便签" />
+<title>便签</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23f0a35e'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --card: #ffffff;
+    --ink: #2a2622;
+    --ink-2: #5d544b;
+    --muted: #9a9084;
+    --line: rgba(42, 38, 34, .08);
+    --accent: #d97757;
+    --accent-2: #f0a35e;
+    --shadow: 0 8px 22px rgba(80, 60, 40, .07);
+    --shadow-sm: 0 3px 10px rgba(80, 60, 40, .05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif;
+    background: var(--bg); color: var(--ink);
+    max-width: 520px; margin: 0 auto; min-height: 100vh;
+    padding: calc(18px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+  }
+  body.locked { overflow: hidden; }
+  .bg {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(55% 34% at 8% 2%, rgba(240, 163, 94, .20), transparent 70%),
+      radial-gradient(45% 30% at 96% 8%, rgba(217, 119, 87, .14), transparent 70%),
+      radial-gradient(60% 36% at 50% 100%, rgba(245, 213, 160, .20), transparent 70%);
+  }
+
+  /* ---------- 头部 ---------- */
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .eyebrow { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  h1 { font-size: 30px; font-weight: 850; letter-spacing: -.02em; margin-top: 2px; }
+  .sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 14px; border: 1px solid var(--line);
+    background: var(--card); font-size: 17px; color: var(--ink); cursor: pointer;
+    display: grid; place-items: center; font-family: inherit; box-shadow: var(--shadow-sm);
+  }
+  .icon-btn:active { transform: scale(.92); }
+
+  /* ---------- 搜索与工具条 ---------- */
+  .search-wrap { position: relative; margin-bottom: 10px; }
+  .search-input {
+    width: 100%; padding: 12px 38px 12px 38px; border-radius: 16px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    font-size: 15px; outline: none; font-family: inherit; box-shadow: var(--shadow-sm);
+    -webkit-appearance: none; appearance: none;
+  }
+  .search-input::-webkit-search-cancel-button { display: none; }
+  .search-input:focus { border-color: rgba(217, 119, 87, .5); }
+  .search-ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 14px; opacity: .45; pointer-events: none; }
+  .search-clear {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    border: none; background: none; color: var(--muted); font-size: 15px;
+    padding: 8px 10px; cursor: pointer; font-family: inherit; display: none;
+  }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .toolbar button {
+    border: none; background: none; color: var(--muted); font-size: 12px; font-weight: 650;
+    font-family: inherit; padding: 6px 4px; cursor: pointer;
+  }
+  .toolbar .trash-link { color: var(--ink-2); }
+  .toolbar button:active { opacity: .6; }
+
+  /* ---------- 便签列表 ---------- */
+  .notes { display: flex; flex-direction: column; gap: 10px; }
+  .notes .section-label { margin: 8px 2px 0; }
+  .section-label { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+  .note-card {
+    border-radius: 20px; padding: 14px 16px; background: var(--note-bg, #fff);
+    border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer;
+    transition: transform .15s ease, box-shadow .2s ease; overflow: hidden;
+  }
+  .note-card:active { transform: scale(.985); }
+  .note-card.color-yellow { --note-bg: #fff7d6; }
+  .note-card.color-green { --note-bg: #e4f6e9; }
+  .note-card.color-blue { --note-bg: #e5f0ff; }
+  .note-card.color-pink { --note-bg: #ffe7ef; }
+  .note-card.color-purple { --note-bg: #efe8ff; }
+  .note-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .note-title {
+    font-size: 16px; font-weight: 750; letter-spacing: -.01em; line-height: 1.35;
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    word-break: break-word;
+  }
+  .note-pin { font-size: 12px; opacity: .75; flex: 0 0 auto; margin-top: 2px; }
+  .note-preview {
+    font-size: 12.5px; color: var(--ink-2); line-height: 1.55; margin-top: 5px;
+    white-space: pre-wrap; overflow: hidden; display: -webkit-box;
+    -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-word;
+  }
+  .note-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 11px; color: var(--muted); }
+  .note-foot .badge { background: rgba(42, 38, 34, .06); border-radius: 8px; padding: 2px 7px; font-weight: 700; color: var(--ink-2); }
+  .note-foot .badge.soft { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+
+  /* ---------- 空状态 ---------- */
+  .empty {
+    text-align: center; padding: 38px 18px; background: var(--card);
+    border: 1px dashed var(--line); border-radius: 22px; box-shadow: var(--shadow-sm);
+  }
+  .empty .big { font-size: 44px; line-height: 1; }
+  .empty h3 { margin: 12px 0 6px; font-size: 16px; font-weight: 750; }
+  .empty p { font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+  .new-btns { display: flex; justify-content: center; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .btn-pill {
+    border: 1px solid var(--line); background: var(--card); border-radius: 12px;
+    padding: 9px 14px; font-size: 13px; font-weight: 650; color: var(--ink-2);
+    cursor: pointer; font-family: inherit;
+  }
+  .btn-pill:active { transform: scale(.96); }
+  .btn-pill.primary { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #fff; border-color: transparent; }
+  .btn-pill.danger { color: #c0392b; border-color: rgba(192, 57, 43, .25); background: rgba(192, 57, 43, .05); }
+
+  /* ---------- 新建按钮 ---------- */
+  .fab-wrap { position: fixed; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 30; }
+  .fab-inner { max-width: 520px; margin: 0 auto; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); display: flex; justify-content: flex-end; }
+  .fab {
+    pointer-events: auto; width: 56px; height: 56px; border-radius: 20px; border: none;
+    background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #fff;
+    font-size: 28px; font-weight: 300; line-height: 1; display: grid; place-items: center;
+    cursor: pointer; box-shadow: 0 14px 28px rgba(217, 119, 87, .38); font-family: inherit;
+  }
+  .fab:active { transform: scale(.92); }
+  body[data-screen="editor"] .fab-wrap,
+  body[data-screen="trash"] .fab-wrap { display: none; }
+
+  /* ---------- 编辑器 / 回收站 全屏面板 ---------- */
+  .editor, .trash {
+    position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 40;
+    max-width: 520px; margin: 0 auto; background: var(--note-bg, #fff);
+    display: flex; flex-direction: column;
+    padding: calc(10px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));
+  }
+  .editor[hidden], .trash[hidden] { display: none; }
+  .editor.color-yellow { --note-bg: #fff7d6; }
+  .editor.color-green { --note-bg: #e4f6e9; }
+  .editor.color-blue { --note-bg: #e5f0ff; }
+  .editor.color-pink { --note-bg: #ffe7ef; }
+  .editor.color-purple { --note-bg: #efe8ff; }
+  .ed-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 0 0 auto; }
+  .ed-btn {
+    width: 38px; height: 38px; border-radius: 12px; border: none;
+    background: rgba(42, 38, 34, .055); font-size: 16px; color: var(--ink);
+    display: grid; place-items: center; cursor: pointer; font-family: inherit;
+  }
+  .ed-btn:active { transform: scale(.92); }
+  .ed-btn.on { background: rgba(217, 119, 87, .2); }
+  .ed-actions { display: flex; gap: 6px; }
+  .palette { display: flex; gap: 8px; padding: 10px 2px 2px; flex: 0 0 auto; }
+  .palette[hidden] { display: none; }
+  .palette button {
+    width: 30px; height: 30px; border-radius: 10px; border: 2px solid rgba(42, 38, 34, .12); cursor: pointer;
+  }
+  .palette button.on { border-color: var(--ink); transform: scale(1.06); }
+  #ed-title {
+    flex: 0 0 auto; border: none; outline: none; background: transparent;
+    font-size: 22px; font-weight: 800; letter-spacing: -.01em; color: var(--ink);
+    font-family: inherit; padding: 12px 2px 4px; width: 100%;
+    -webkit-appearance: none; appearance: none;
+  }
+  #ed-title::-webkit-search-cancel-button { display: none; }
+  #ed-title::placeholder { color: rgba(42, 38, 34, .28); }
+  .ed-body-wrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .ed-body-wrap[hidden] { display: none; }
+  #ed-body {
+    flex: 1 1 auto; width: 100%; min-height: 0; border: none; outline: none;
+    background: transparent; resize: none; color: var(--ink); font-family: inherit;
+    font-size: 15px; line-height: 1.7; padding: 4px 2px 10px;
+  }
+  #ed-body::placeholder { color: rgba(42, 38, 34, .3); }
+  .ed-check-wrap { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 0 10px; }
+  .ed-check-wrap[hidden] { display: none; }
+  .chk-list { list-style: none; display: flex; flex-direction: column; gap: 1px; }
+  .chk-item { display: flex; align-items: center; gap: 9px; padding: 5px 0; }
+  .chk-box {
+    width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink-2);
+    background: transparent; flex: 0 0 22px; display: grid; place-items: center;
+    font-size: 12px; color: #fff; cursor: pointer; padding: 0; font-family: inherit;
+  }
+  .chk-item.done .chk-box { background: var(--accent); border-color: var(--accent); }
+  .chk-text {
+    flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+    font-size: 15px; color: var(--ink); font-family: inherit; padding: 4px 0; line-height: 1.5;
+    -webkit-appearance: none; appearance: none;
+  }
+  .chk-text::-webkit-search-cancel-button { display: none; }
+  .chk-item.done .chk-text { color: var(--muted); text-decoration: line-through; }
+  .chk-del { border: none; background: none; color: var(--muted); opacity: .55; font-size: 13px; padding: 7px 6px; cursor: pointer; font-family: inherit; }
+  .add-item {
+    border: none; background: none; color: var(--accent); font-size: 14px; font-weight: 650;
+    font-family: inherit; padding: 10px 2px; cursor: pointer; text-align: left;
+  }
+  .ed-foot { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); padding-top: 10px; border-top: 1px solid rgba(42, 38, 34, .06); }
+
+  /* ---------- 回收站 ---------- */
+  .trash { background: var(--bg); overflow-y: auto; }
+  .trash h2 { font-size: 18px; font-weight: 800; }
+  .trash .hint { font-size: 11.5px; color: var(--muted); margin: 6px 2px 14px; }
+  .trash-list { display: flex; flex-direction: column; gap: 10px; }
+  .trash-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 13px 14px; box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .trash-card .t-title { font-size: 14.5px; font-weight: 700; word-break: break-word; }
+  .trash-card .t-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .trash-card .t-actions { display: flex; gap: 8px; }
+  .trash-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 0 0 auto; }
+  .trash-top .clear-btn { border: none; background: none; color: #c0392b; font-size: 12.5px; font-weight: 650; font-family: inherit; cursor: pointer; }
+  .trash-top .clear-btn[hidden] { display: none; }
+
+  /* ---------- 底部菜单 ---------- */
+  .sheet-wrap { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet-wrap[hidden] { display: none; }
+  .scrim { position: absolute; inset: 0; background: rgba(20, 16, 12, .35); }
+  .sheet {
+    position: relative; width: 100%; max-width: 520px; background: var(--card);
+    border-radius: 24px 24px 0 0; padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 0 -12px 40px rgba(20, 16, 12, .22); animation: rise .24s cubic-bezier(.2,.9,.3,1);
+  }
+  @keyframes rise { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+  .sheet-handle { width: 38px; height: 4px; border-radius: 99px; background: var(--line); margin: 4px auto 10px; }
+  .sheet-item {
+    display: block; width: 100%; text-align: left; border: none; background: none;
+    padding: 14px 12px; font-size: 15px; font-weight: 600; color: var(--ink);
+    font-family: inherit; border-radius: 12px; cursor: pointer;
+  }
+  .sheet-item:active { background: rgba(42, 38, 34, .05); }
+  .sheet-item.danger { color: #c0392b; }
+  .sheet-item.cancel { color: var(--muted); text-align: center; margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 10px); z-index: 90; pointer-events: none;
+    background: rgba(32, 28, 24, .93); color: #fff; font-size: 13px; font-weight: 600;
+    padding: 10px 16px; border-radius: 14px; opacity: 0; max-width: 82vw; text-align: center;
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .ver { text-align: center; font-size: 10.5px; color: var(--muted); opacity: .7; margin-top: 20px; }
+</style>
+</head>
+<body data-screen="home">
+<div class="bg"></div>
+
+<header class="top">
+  <div>
+    <p class="eyebrow">Notes · 便签</p>
+    <h1>便签</h1>
+    <p class="sub" id="home-sub">随手记下，自动保存</p>
+  </div>
+  <button class="icon-btn" data-act="home-more" aria-label="更多">⋯</button>
+</header>
+
+<div class="search-wrap">
+  <span class="search-ico">🔍</span>
+  <input class="search-input" id="search" type="search" name="notes-search" placeholder="搜索标题、内容或清单项…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" />
+  <button class="search-clear" id="search-clear" data-act="search-clear" aria-label="清空搜索">✕</button>
+</div>
+
+<div class="toolbar">
+  <button class="trash-link" data-act="open-trash">🗑 回收站<span id="trash-count"></span></button>
+  <button id="sort-btn" data-act="sort">最近编辑 ⇅</button>
+</div>
+
+<div class="notes" id="notes"></div>
+<div class="empty" id="empty" hidden></div>
+<p class="ver">便签 v1.0</p>
+
+<div class="fab-wrap">
+  <div class="fab-inner">
+    <button class="fab" data-act="new-text" aria-label="新建便签">＋</button>
+  </div>
+</div>
+
+<!-- 编辑器 -->
+<div class="editor" id="editor" hidden>
+  <div class="ed-top">
+    <button class="ed-btn" data-act="ed-back" aria-label="返回">‹</button>
+    <div class="ed-actions">
+      <button class="ed-btn" id="ed-pin" data-act="ed-pin" aria-label="置顶">📍</button>
+      <button class="ed-btn" data-act="ed-color" aria-label="颜色">🎨</button>
+      <button class="ed-btn" data-act="ed-more" aria-label="更多">⋯</button>
+    </div>
+  </div>
+  <div class="palette" id="palette" hidden>
+    <button data-act="set-color" data-c="default" style="background:#ffffff" aria-label="白色"></button>
+    <button data-act="set-color" data-c="yellow" style="background:#ffe79a" aria-label="黄色"></button>
+    <button data-act="set-color" data-c="green" style="background:#b8e6c4" aria-label="绿色"></button>
+    <button data-act="set-color" data-c="blue" style="background:#b9d8ff" aria-label="蓝色"></button>
+    <button data-act="set-color" data-c="pink" style="background:#ffc2d6" aria-label="粉色"></button>
+    <button data-act="set-color" data-c="purple" style="background:#d5c6ff" aria-label="紫色"></button>
+  </div>
+  <input id="ed-title" type="search" name="note-title" placeholder="标题" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" />
+  <div class="ed-body-wrap" id="ed-body-wrap">
+    <textarea id="ed-body" name="note-body" placeholder="开始写点什么…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other"></textarea>
+  </div>
+  <div class="ed-check-wrap" id="ed-check-wrap" hidden>
+    <ul class="chk-list" id="ed-items"></ul>
+    <button class="add-item" data-act="add-item">＋ 添加清单项</button>
+  </div>
+  <div class="ed-foot">
+    <span id="ed-status">已自动保存</span>
+    <span id="ed-count"></span>
+  </div>
+</div>
+
+<!-- 回收站 -->
+<div class="trash" id="trash" hidden>
+  <div class="trash-top">
+    <button class="ed-btn" data-act="trash-back" aria-label="返回">‹</button>
+    <h2>回收站</h2>
+    <button class="clear-btn" id="trash-clear" data-act="trash-clear">清空回收站</button>
+  </div>
+  <p class="hint">删除的便签会在这里保留 30 天</p>
+  <div class="trash-list" id="trash-list"></div>
+</div>
+
+<!-- 底部菜单 -->
+<div class="sheet-wrap" id="sheet-wrap" hidden>
+  <div class="scrim" data-act="close-sheet"></div>
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="import-file" accept="application/json,.json" hidden />
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'notes_v1';
+  var COLORS = ['default', 'yellow', 'green', 'blue', 'pink', 'purple'];
+  var INPUT_ATTRS = 'type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other"';
+
+  /* ---------------- 工具函数 ---------------- */
+  function genId() { return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function timeHM(ts) { var d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function fmtDate(ts) {
+    var d = new Date(ts), now = new Date();
+    if (d.toDateString() === now.toDateString()) return timeHM(ts);
+    var y = new Date(now.getTime() - 86400000);
+    if (d.toDateString() === y.toDateString()) return '昨天';
+    if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+  }
+  function dateStr() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+
+  /* ---------------- 数据 ---------------- */
+  function normItem(i) {
+    return { id: i.id || genId(), text: String(i.text || ''), done: !!i.done };
+  }
+  function normalize(o) {
+    var notes = (o && Array.isArray(o.notes)) ? o.notes.filter(function (n) { return n && typeof n.id === 'string'; }).map(function (n) {
+      return {
+        id: n.id,
+        title: String(n.title || ''),
+        body: String(n.body || ''),
+        type: n.type === 'check' ? 'check' : 'text',
+        items: Array.isArray(n.items) ? n.items.filter(function (i) { return i && typeof i.text === 'string'; }).map(normItem) : [],
+        color: COLORS.indexOf(n.color) >= 0 ? n.color : 'default',
+        pinned: !!n.pinned,
+        createdAt: Number(n.createdAt) || Date.now(),
+        updatedAt: Number(n.updatedAt) || Number(n.createdAt) || Date.now(),
+        deletedAt: n.deletedAt ? Number(n.deletedAt) : null
+      };
+    }) : [];
+    return { notes: notes };
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var d = normalize(JSON.parse(raw));
+        var now = Date.now();
+        d.notes = d.notes.filter(function (n) { return !(n.deletedAt && now - n.deletedAt > 30 * 86400000); });
+        return d;
+      }
+    } catch (e) {}
+    return { notes: [] };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
+
+  var db = load();
+  save();
+
+  var state = {
+    screen: 'home',
+    query: '',
+    sort: 'updated',
+    editingId: null,
+    isNew: false,
+    draft: null,
+    trashConfirm: false
+  };
+
+  /* ---------------- 元素 ---------------- */
+  var notesEl = document.getElementById('notes');
+  var emptyEl = document.getElementById('empty');
+  var editorEl = document.getElementById('editor');
+  var trashEl = document.getElementById('trash');
+  var sheetWrap = document.getElementById('sheet-wrap');
+  var sheetBody = document.getElementById('sheet-body');
+  var toastEl = document.getElementById('toast');
+  var searchEl = document.getElementById('search');
+  var searchClear = document.getElementById('search-clear');
+  var edTitle = document.getElementById('ed-title');
+  var edBody = document.getElementById('ed-body');
+  var edBodyWrap = document.getElementById('ed-body-wrap');
+  var edCheckWrap = document.getElementById('ed-check-wrap');
+  var edItems = document.getElementById('ed-items');
+  var edPin = document.getElementById('ed-pin');
+  var edStatus = document.getElementById('ed-status');
+  var edCount = document.getElementById('ed-count');
+  var paletteEl = document.getElementById('palette');
+  var trashList = document.getElementById('trash-list');
+  var trashClear = document.getElementById('trash-clear');
+
+  /* ---------------- 通用 UI ---------------- */
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
+  }
+  function openSheet(html) { sheetBody.innerHTML = html; sheetWrap.hidden = false; }
+  function closeSheet() { sheetWrap.hidden = true; }
+
+  function hardenInputs() {
+    var list = document.querySelectorAll('input, textarea');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var t = (el.getAttribute('type') || 'text').toLowerCase();
+      if (t === 'file' || t === 'checkbox' || t === 'radio' || t === 'submit' || t === 'button') continue;
+      if (el.hasAttribute && el.hasAttribute('data-allow-autofill')) continue;
+      var attrs = {
+        autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none',
+        spellcheck: 'false', 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-form-type': 'other'
+      };
+      for (var k in attrs) if (attrs.hasOwnProperty(k)) el.setAttribute(k, attrs[k]);
+    }
+  }
+
+  function showScreen(name) {
+    state.screen = name;
+    document.body.setAttribute('data-screen', name);
+    document.body.classList.toggle('locked', name !== 'home');
+    editorEl.hidden = name !== 'editor';
+    trashEl.hidden = name !== 'trash';
+    if (name !== 'editor') { paletteEl.hidden = true; }
+  }
+
+  /* ---------------- 列表页 ---------------- */
+  function checklistPreview(n) {
+    return n.items.filter(function (i) { return i.text.trim(); }).map(function (i) {
+      return (i.done ? '✓ ' : '· ') + i.text.trim();
+    }).join('\n');
+  }
+  function noteCardHTML(n) {
+    var title = n.title.trim();
+    var preview = n.type === 'check' ? checklistPreview(n) : n.body;
+    var done = n.items.filter(function (i) { return i.done; }).length;
+    return '<article class="note-card color-' + n.color + '" data-act="open" data-id="' + n.id + '">' +
+      '<div class="note-head"><h3 class="note-title">' + esc(title || '(无标题)') + '</h3>' +
+        (n.pinned ? '<span class="note-pin">📌</span>' : '') + '</div>' +
+      (preview ? '<p class="note-preview">' + esc(preview) + '</p>' : '') +
+      '<div class="note-foot"><span>' + fmtDate(n.updatedAt) + '</span>' +
+        (n.type === 'check' && n.items.length ? '<span class="badge">☑ ' + done + '/' + n.items.length + '</span>' : '') +
+        (n.type === 'check' ? '<span class="badge soft">清单</span>' : '') +
+      '</div>' +
+    '</article>';
+  }
+
+  function renderHome() {
+    var active = db.notes.filter(function (n) { return !n.deletedAt; });
+    var trashCount = db.notes.filter(function (n) { return !!n.deletedAt; }).length;
+    document.getElementById('trash-count').textContent = trashCount ? ' (' + trashCount + ')' : '';
+    document.getElementById('sort-btn').textContent = (state.sort === 'created' ? '创建时间' : '最近编辑') + ' ⇅';
+    document.getElementById('home-sub').textContent = active.length ? '共 ' + active.length + ' 条便签 · 自动保存' : '随手记下，自动保存';
+
+    var q = state.query.trim().toLowerCase();
+    var list = active.filter(function (n) {
+      if (!q) return true;
+      var hay = n.title + ' ' + n.body + ' ' + n.items.map(function (i) { return i.text; }).join(' ');
+      return hay.toLowerCase().indexOf(q) >= 0;
+    });
+    list.sort(function (a, b) {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return state.sort === 'created' ? b.createdAt - a.createdAt : b.updatedAt - a.updatedAt;
+    });
+
+    if (!active.length) {
+      notesEl.innerHTML = '';
+      emptyEl.hidden = false;
+      emptyEl.innerHTML = '<div class="big">📝</div><h3>还没有便签</h3><p>随手记下想法、待办、灵感，<br>内容会自动保存在本机。</p>' +
+        '<div class="new-btns"><button class="btn-pill primary" data-act="new-text">＋ 新建便签</button>' +
+        '<button class="btn-pill" data-act="new-check">☑ 新建清单</button></div>';
+      return;
+    }
+    if (!list.length) {
+      notesEl.innerHTML = '';
+      emptyEl.hidden = false;
+      emptyEl.innerHTML = '<div class="big">🔍</div><h3>没有找到相关便签</h3><p>换个关键词试试</p>';
+      return;
+    }
+    emptyEl.hidden = true;
+    var pinned = list.filter(function (n) { return n.pinned; });
+    var rest = list.filter(function (n) { return !n.pinned; });
+    var html = '';
+    if (pinned.length) html += '<div class="section-label">置顶</div>' + pinned.map(noteCardHTML).join('');
+    if (rest.length) html += (pinned.length ? '<div class="section-label">其他</div>' : '') + rest.map(noteCardHTML).join('');
+    notesEl.innerHTML = html;
+  }
+
+  /* ---------------- 编辑器 ---------------- */
+  function currentNote() {
+    if (state.isNew) return state.draft;
+    if (!state.editingId) return null;
+    for (var i = 0; i < db.notes.length; i++) if (db.notes[i].id === state.editingId) return db.notes[i];
+    return null;
+  }
+  function isEmptyNote(n) {
+    if (n.type === 'check') {
+      return !n.title.trim() && n.items.every(function (i) { return !i.text.trim(); });
+    }
+    return !n.title.trim() && !n.body.trim();
+  }
+
+  var saveTimer = null;
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { save(); setStatus('已自动保存'); }, 300);
+  }
+  function flushSave() { clearTimeout(saveTimer); save(); }
+  function setStatus(t) { edStatus.textContent = t; }
+
+  function touch() {
+    var n = currentNote();
+    if (!n) return;
+    if (state.isNew) {
+      if (!db.notes.some(function (x) { return x.id === n.id; })) db.notes.unshift(n);
+      state.isNew = false;
+    }
+    n.updatedAt = Date.now();
+    scheduleSave();
+    setStatus('已保存 ' + timeHM(n.updatedAt));
+  }
+
+  function openEditor(id, type) {
+    if (id) {
+      state.editingId = id; state.isNew = false; state.draft = null;
+    } else {
+      var draft = {
+        id: genId(), title: '', body: '',
+        type: type === 'check' ? 'check' : 'text',
+        items: type === 'check' ? [{ id: genId(), text: '', done: false }] : [],
+        color: 'default', pinned: false,
+        createdAt: Date.now(), updatedAt: Date.now(), deletedAt: null
+      };
+      state.draft = draft; state.editingId = draft.id; state.isNew = true;
+    }
+    renderEditor();
+    showScreen('editor');
+  }
+
+  function renderEditor() {
+    var n = currentNote();
+    if (!n) return;
+    editorEl.className = 'editor color-' + n.color;
+    edTitle.value = n.title;
+    edBody.value = n.body;
+    edPin.textContent = n.pinned ? '📌' : '📍';
+    edPin.classList.toggle('on', n.pinned);
+    if (n.type === 'check') {
+      edBodyWrap.hidden = true;
+      edCheckWrap.hidden = false;
+      renderItems();
+    } else {
+      edBodyWrap.hidden = false;
+      edCheckWrap.hidden = true;
+    }
+    paletteEl.hidden = true;
+    renderPalette();
+    updateCount();
+    setStatus('已自动保存');
+  }
+
+  function renderPalette() {
+    var n = currentNote(); if (!n) return;
+    var btns = paletteEl.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-c') === n.color);
+    }
+  }
+
+  function updateCount() {
+    var n = currentNote(); if (!n) return;
+    if (n.type === 'check') {
+      var done = n.items.filter(function (i) { return i.done; }).length;
+      edCount.textContent = done + '/' + n.items.length + ' 项';
+    } else {
+      var len = (n.title + n.body).replace(/\s/g, '').length;
+      edCount.textContent = len + ' 字';
+    }
+  }
+
+  function renderItems() {
+    var n = currentNote(); if (!n) return;
+    edItems.innerHTML = n.items.map(function (it, i) {
+      return '<li class="chk-item' + (it.done ? ' done' : '') + '" data-i="' + i + '">' +
+        '<button class="chk-box" type="button" data-act="toggle-item" data-i="' + i + '" aria-label="完成">' + (it.done ? '✓' : '') + '</button>' +
+        '<input class="chk-text" data-i="' + i + '" value="' + esc(it.text) + '" placeholder="清单项" ' + INPUT_ATTRS + ' />' +
+        '<button class="chk-del" type="button" data-act="del-item" data-i="' + i + '" aria-label="删除">✕</button>' +
+      '</li>';
+    }).join('');
+    hardenInputs();
+    updateCount();
+  }
+
+  function addItem() {
+    var n = currentNote(); if (!n) return;
+    n.items.push({ id: genId(), text: '', done: false });
+    touch(); renderItems();
+    var inputs = edItems.querySelectorAll('.chk-text');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  }
+  function addItemAfter(idx) {
+    var n = currentNote(); if (!n) return;
+    n.items.splice(idx + 1, 0, { id: genId(), text: '', done: false });
+    touch(); renderItems();
+    var inputs = edItems.querySelectorAll('.chk-text');
+    if (inputs[idx + 1]) inputs[idx + 1].focus();
+  }
+  function removeItem(idx) {
+    var n = currentNote(); if (!n) return;
+    n.items.splice(idx, 1);
+    touch(); renderItems();
+    var inputs = edItems.querySelectorAll('.chk-text');
+    if (inputs.length) {
+      var target = inputs[Math.min(idx, inputs.length - 1)];
+      if (target) target.focus();
+    }
+  }
+  function setItemDone(idx, done) {
+    var n = currentNote(); if (!n || !n.items[idx]) return;
+    n.items[idx].done = done;
+    touch(); save();
+    var li = edItems.querySelector('.chk-item[data-i="' + idx + '"]');
+    if (li) {
+      li.classList.toggle('done', done);
+      var box = li.querySelector('.chk-box');
+      if (box) box.textContent = done ? '✓' : '';
+    }
+    updateCount();
+  }
+
+  function closeEditor() {
+    var n = currentNote();
+    if (n) {
+      if (isEmptyNote(n)) db.notes = db.notes.filter(function (x) { return x.id !== n.id; });
+      else n.updatedAt = Date.now();
+    }
+    flushSave();
+    state.editingId = null; state.isNew = false; state.draft = null;
+    renderHome();
+    showScreen('home');
+  }
+
+  function deleteCurrent() {
+    var n = currentNote();
+    if (n) {
+      if (isEmptyNote(n)) db.notes = db.notes.filter(function (x) { return x.id !== n.id; });
+      else n.deletedAt = Date.now();
+    }
+    flushSave();
+    state.editingId = null; state.isNew = false; state.draft = null;
+    closeSheet();
+    renderHome();
+    showScreen('home');
+    toast('已移到回收站');
+  }
+
+  function duplicateCurrent() {
+    var n = currentNote(); if (!n) return;
+    if (isEmptyNote(n)) { toast('空便签不用复制'); return; }
+    if (state.isNew) { db.notes.unshift(n); state.isNew = false; }
+    var copy = JSON.parse(JSON.stringify(n));
+    copy.id = genId();
+    copy.createdAt = Date.now(); copy.updatedAt = Date.now(); copy.deletedAt = null;
+    db.notes.unshift(copy);
+    flushSave();
+    state.editingId = copy.id; state.isNew = false; state.draft = null;
+    renderEditor();
+    closeSheet();
+    toast('已复制一份');
+  }
+
+  function convertNote(toCheck) {
+    var n = currentNote(); if (!n) return;
+    if (toCheck) {
+      var lines = n.body.split(/\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+      n.items = lines.length ? lines.map(function (t) { return { id: genId(), text: t, done: false }; })
+        : [{ id: genId(), text: '', done: false }];
+      n.type = 'check'; n.body = '';
+    } else {
+      n.body = n.items.map(function (i) { return i.text; }).filter(function (t) { return t.trim(); }).join('\n');
+      n.items = []; n.type = 'text';
+    }
+    touch(); flushSave();
+    renderEditor();
+    closeSheet();
+  }
+
+  /* ---------------- 回收站 ---------------- */
+  function openTrash() {
+    state.trashConfirm = false;
+    renderTrash();
+    showScreen('trash');
+  }
+  function renderTrash() {
+    var arr = db.notes.filter(function (n) { return !!n.deletedAt; })
+      .sort(function (a, b) { return b.deletedAt - a.deletedAt; });
+    trashClear.hidden = !arr.length;
+    trashClear.textContent = state.trashConfirm ? '再点一次确认清空' : '清空回收站';
+    if (!arr.length) {
+      trashList.innerHTML = '<div class="empty"><div class="big">🗑</div><h3>回收站是空的</h3><p>删除的便签会在这里保留 30 天</p></div>';
+      return;
+    }
+    trashList.innerHTML = arr.map(function (n) {
+      return '<div class="trash-card">' +
+        '<div><div class="t-title">' + esc((n.title || '').trim() || '(无标题)') + '</div>' +
+        '<div class="t-meta">删除于 ' + fmtDate(n.deletedAt) + '</div></div>' +
+        '<div class="t-actions">' +
+          '<button class="btn-pill" data-act="restore" data-id="' + n.id + '">恢复</button>' +
+          '<button class="btn-pill danger" data-act="purge" data-id="' + n.id + '">彻底删除</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  function closeTrash() {
+    renderHome();
+    showScreen('home');
+  }
+
+  /* ---------------- 导出 / 导入 ---------------- */
+  function exportJSON() {
+    try {
+      var blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'notes-backup-' + dateStr() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+      toast('已导出备份');
+    } catch (e) { toast('导出失败'); }
+  }
+  function importFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var o = JSON.parse(String(reader.result));
+        if (!o || !Array.isArray(o.notes)) throw new Error('bad');
+        db = normalize(o);
+        save();
+        closeSheet();
+        renderHome();
+        toast('已导入 ' + db.notes.filter(function (n) { return !n.deletedAt; }).length + ' 条便签');
+      } catch (e) { toast('导入失败：文件格式不对'); }
+    };
+    reader.readAsText(file);
+  }
+
+  /* ---------------- 事件 ---------------- */
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    var id = el.getAttribute('data-id');
+
+    if (act === 'open') { openEditor(id); }
+    else if (act === 'new-text') { openEditor(null, 'text'); }
+    else if (act === 'new-check') { openEditor(null, 'check'); }
+    else if (act === 'open-trash') { openTrash(); }
+    else if (act === 'sort') {
+      state.sort = state.sort === 'updated' ? 'created' : 'updated';
+      renderHome();
+    }
+    else if (act === 'search-clear') {
+      searchEl.value = ''; state.query = ''; searchClear.style.display = 'none';
+      renderHome(); searchEl.focus();
+    }
+    else if (act === 'home-more') {
+      openSheet(
+        '<button class="sheet-item" data-act="export">导出备份（JSON）</button>' +
+        '<button class="sheet-item" data-act="import">导入备份</button>' +
+        '<button class="sheet-item cancel" data-act="close-sheet">取消</button>'
+      );
+    }
+    else if (act === 'ed-back') { closeEditor(); }
+    else if (act === 'ed-pin') {
+      var np = currentNote(); if (!np) return;
+      np.pinned = !np.pinned;
+      edPin.textContent = np.pinned ? '📌' : '📍';
+      edPin.classList.toggle('on', np.pinned);
+      touch(); save();
+    }
+    else if (act === 'ed-color') {
+      paletteEl.hidden = !paletteEl.hidden;
+      renderPalette();
+    }
+    else if (act === 'set-color') {
+      var nc = currentNote(); if (!nc) return;
+      nc.color = el.getAttribute('data-c');
+      editorEl.className = 'editor color-' + nc.color;
+      renderPalette();
+      touch(); save();
+      paletteEl.hidden = true;
+    }
+    else if (act === 'ed-more') {
+      var nm = currentNote(); if (!nm) return;
+      openSheet(
+        '<button class="sheet-item" data-act="conv">' + (nm.type === 'check' ? '转为文本便签' : '转为清单便签') + '</button>' +
+        '<button class="sheet-item" data-act="dup">复制一份</button>' +
+        '<button class="sheet-item danger" data-act="delete">移到回收站</button>' +
+        '<button class="sheet-item cancel" data-act="close-sheet">取消</button>'
+      );
+    }
+    else if (act === 'conv') {
+      var nc2 = currentNote(); if (!nc2) return;
+      convertNote(nc2.type !== 'check');
+    }
+    else if (act === 'dup') { duplicateCurrent(); }
+    else if (act === 'delete') { deleteCurrent(); }
+    else if (act === 'toggle-item') {
+      var i = Number(el.getAttribute('data-i'));
+      var n = currentNote(); if (!n || !n.items[i]) return;
+      setItemDone(i, !n.items[i].done);
+    }
+    else if (act === 'del-item') { removeItem(Number(el.getAttribute('data-i'))); }
+    else if (act === 'add-item') { addItem(); }
+    else if (act === 'trash-back') { closeTrash(); }
+    else if (act === 'restore') {
+      var nr = db.notes.filter(function (x) { return x.id === id; })[0];
+      if (nr) { nr.deletedAt = null; nr.updatedAt = Date.now(); save(); }
+      state.trashConfirm = false;
+      renderTrash(); renderHome();
+      toast('已恢复');
+    }
+    else if (act === 'purge') {
+      db.notes = db.notes.filter(function (x) { return x.id !== id; });
+      save(); state.trashConfirm = false;
+      renderTrash(); renderHome();
+      toast('已彻底删除');
+    }
+    else if (act === 'trash-clear') {
+      if (!state.trashConfirm) {
+        state.trashConfirm = true;
+        renderTrash();
+      } else {
+        db.notes = db.notes.filter(function (x) { return !x.deletedAt; });
+        save(); state.trashConfirm = false;
+        renderTrash(); renderHome();
+        toast('回收站已清空');
+      }
+    }
+    else if (act === 'export') { exportJSON(); closeSheet(); }
+    else if (act === 'import') {
+      closeSheet();
+      document.getElementById('import-file').click();
+    }
+    else if (act === 'close-sheet') { closeSheet(); }
+  });
+
+  sheetWrap.addEventListener('click', function (ev) {
+    if (ev.target === sheetWrap) closeSheet();
+  });
+
+  searchEl.addEventListener('input', function () {
+    state.query = searchEl.value;
+    searchClear.style.display = searchEl.value ? 'block' : 'none';
+    renderHome();
+  });
+
+  edTitle.addEventListener('input', function () {
+    var n = currentNote(); if (!n) return;
+    n.title = edTitle.value;
+    touch(); updateCount();
+  });
+  edTitle.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    var n = currentNote(); if (!n) return;
+    if (n.type === 'check') {
+      var inp = edItems.querySelector('.chk-text');
+      if (inp) inp.focus(); else addItem();
+    } else {
+      edBody.focus();
+    }
+  });
+  edBody.addEventListener('input', function () {
+    var n = currentNote(); if (!n) return;
+    n.body = edBody.value;
+    touch(); updateCount();
+  });
+
+  edItems.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (!t || !t.classList || !t.classList.contains('chk-text')) return;
+    var i = Number(t.getAttribute('data-i'));
+    var n = currentNote(); if (!n || !n.items[i]) return;
+    n.items[i].text = t.value;
+    touch();
+  });
+  edItems.addEventListener('keydown', function (ev) {
+    var t = ev.target;
+    if (!t || !t.classList || !t.classList.contains('chk-text')) return;
+    var i = Number(t.getAttribute('data-i'));
+    var n = currentNote(); if (!n || !n.items[i]) return;
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      addItemAfter(i);
+    } else if (ev.key === 'Backspace' && t.value === '' && n.items.length > 1) {
+      ev.preventDefault();
+      removeItem(i);
+    }
+  });
+
+  document.getElementById('import-file').addEventListener('change', function (ev) {
+    importFile(ev.target.files && ev.target.files[0]);
+    ev.target.value = '';
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') {
+      if (!sheetWrap.hidden) closeSheet();
+      else if (state.screen === 'editor') closeEditor();
+      else if (state.screen === 'trash') closeTrash();
+    }
+  });
+
+  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flushSave(); });
+
+  /* ---------------- 启动 ---------------- */
+  hardenInputs();
+  renderHome();
+  showScreen('home');
+
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

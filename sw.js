@@ -1,4 +1,4 @@
-﻿// 个人效率工具箱 —— 根作用域 Service Worker
+// 个人效率工具箱 —— 根作用域 Service Worker
 // 策略：除"点击更新"外一律读本地缓存，打开页面不访问网络。
 // 更新：页面发 REFRESH_ALL 消息，把根页面 + 各子工具的最新 HTML 写入各自缓存。
 const CACHE_NAME = 'toolbox-root';
@@ -69,7 +69,8 @@ self.addEventListener('message', (event) => {
     { cache: 'toolbox-root', path: './index.html' },
     { cache: 'toolbox-plant-todo', path: './pwa/plant-todo/index.html' },
     { cache: 'toolbox-beat', path: './pwa/beat/index.html' },
-    { cache: 'toolbox-fx', path: './pwa/fx/index.html' }
+    { cache: 'toolbox-fx', path: './pwa/fx/index.html' },
+    { cache: 'toolbox-notes', path: './pwa/notes/index.html' }
   ];
 
   event.waitUntil((async () => {
